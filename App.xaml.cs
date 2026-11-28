@@ -23,7 +23,10 @@ namespace GridLauncher
 
             var win = new MainWindow();
             MainWindow = win;
-            if (win.StartMinimized) win.WindowState = WindowState.Minimized;
+            // The Windows Run entry passes --startup; manual launches remain visible.
+            if (win.StartMinimized && Array.Exists(e.Args, arg =>
+                    string.Equals(arg, "--startup", StringComparison.OrdinalIgnoreCase)))
+                win.WindowState = WindowState.Minimized;
             win.Show();
         }
     }

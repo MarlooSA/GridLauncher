@@ -14,6 +14,7 @@
 - ⏱️ حدّد وقت الانتظار بين تشغيل برنامج والثاني.
 - ⌨️ اضبط اختصارات كيبورد للتشغيل والإغلاق.
 - 🌙 واجهة عربية وإنجليزية تدعم الوضع الداكن وخيارات التشغيل المصغّر.
+- 🪟 إذا فعّلت بدء التشغيل المصغّر، يتصغّر اللانشر عند بدء ويندوز فقط. فتحه يدويًا يظهر النافذة عادي.
 
 ### التحميل والتشغيل 🚀
 
@@ -32,6 +33,7 @@
 - ⏱️ Choose the delay between app launches.
 - ⌨️ Set keyboard shortcuts to launch or close apps.
 - 🌙 Switch between Arabic and English, use dark mode, and choose minimized launch options.
+- 🪟 When enabled, minimized startup applies only when Windows starts. Opening the launcher manually shows its window normally.
 
 ### Download and run 🚀
 

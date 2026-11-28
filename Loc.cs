@@ -98,7 +98,7 @@ namespace GridLauncher
             ["clear"] = ("مسح", "Clear"),
             ["set_system"] = ("النظام", "System"),
             ["autostart"] = ("التشغيل مع ويندوز", "Start with Windows"),
-            ["start_minimized"] = ("بدء تشغيل اللانشر مصغّرًا", "Start launcher minimized"),
+            ["start_minimized"] = ("تشغيل مصغّر عند بدء ويندوز فقط", "Start minimized with Windows only"),
             ["tray"] = ("التصغير إلى شريط المهام عند الضغط على X", "Minimize to tray when clicking X"),
             ["after"] = ("بعد انتهاء تشغيل التطبيقات", "After all apps have started"),
             ["after_none"] = ("لا شيء", "Do nothing"),
