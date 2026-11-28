@@ -10,7 +10,7 @@
     <AssemblyName>GridLauncher</AssemblyName>
     <RootNamespace>GridLauncher</RootNamespace>
     <Product>Grid Launcher</Product>
-    <Version>1.1.2</Version>
+    <Version>1.1.3</Version>
     <ApplicationIcon>Assets\icon.ico</ApplicationIcon>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <DebugType>none</DebugType>
@@ -32,3 +32,4 @@
   </ItemGroup>
 
 </Project>
+
