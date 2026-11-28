@@ -129,8 +129,8 @@
           <ColumnDefinition Width="Auto"/>
         </Grid.ColumnDefinitions>
 
-        <Border Grid.Column="0" Width="64" Height="64" CornerRadius="14" Background="#16161A">
-          <Image Source="Assets/logo.png" Width="52" Height="52" RenderOptions.BitmapScalingMode="HighQuality"/>
+        <Border Grid.Column="0" Width="64" Height="64" CornerRadius="14" Background="#171A22">
+          <Image Source="Assets/app-logo.png" Width="56" Height="56" RenderOptions.BitmapScalingMode="HighQuality"/>
         </Border>
 
         <TextBlock x:Name="BrandText" Grid.Column="1" Text="Grid Launcher" VerticalAlignment="Center"
@@ -193,6 +193,8 @@
             <TextBlock Text="{Binding [copyright], Source={x:Static local:Loc.Instance}}"
                        Foreground="{DynamicResource MutedBrush}" FontSize="{DynamicResource SmallFontSize}"
                        TextWrapping="Wrap" TextAlignment="Center" Margin="4,0,4,8"/>
+            <Image Source="Assets/logo.png" Width="82" Height="82" HorizontalAlignment="Center"
+                   Margin="0,0,0,6" RenderOptions.BitmapScalingMode="HighQuality"/>
             <Button Style="{StaticResource FlatButton}" Click="ServerInvite_Click">
               <TextBlock Text="discord.gg/3sim" FlowDirection="LeftToRight"/>
             </Button>

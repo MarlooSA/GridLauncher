@@ -10,7 +10,7 @@
     <AssemblyName>GridLauncher</AssemblyName>
     <RootNamespace>GridLauncher</RootNamespace>
     <Product>Grid Launcher</Product>
-    <Version>1.1.1</Version>
+    <Version>1.1.2</Version>
     <ApplicationIcon>Assets\icon.ico</ApplicationIcon>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <DebugType>none</DebugType>
@@ -25,6 +25,7 @@
 
   <ItemGroup>
     <Resource Include="Assets\logo.png" />
+    <Resource Include="Assets\app-logo.png" />
     <Resource Include="Assets\icon.ico" />
     <Resource Include="Fonts\*.ttf" />
     <Resource Include="Fonts\*.otf" />

@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="Assets/logo.png" alt="Grid Launcher" width="150">
+  <img src="Assets/app-logo.png" alt="Grid Launcher" width="150">
   <h1>Grid Launcher 🏁</h1>
   <p><strong>جهّز برامج السباقات وشغّلها بالترتيب بضغطة وحدة.</strong><br>Set up your racing apps and launch them in order with one click.</p>
   <p><a href="https://github.com/MarlooSA/GridLauncher/releases/latest">⬇️ حمّل آخر إصدار · Download latest release</a> · <a href="https://discord.gg/3sim">💬 عرب سيم · Arab Sim Discord</a></p>
