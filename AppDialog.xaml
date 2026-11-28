@@ -1,0 +1,87 @@
+<Window x:Class="GridLauncher.AppDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:GridLauncher"
+        Width="580" SizeToContent="Height" ResizeMode="NoResize" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource BgBrush}"
+        Foreground="{DynamicResource TextBrush}"
+        FontFamily="{DynamicResource UiFont}"
+        FontSize="{DynamicResource UiFontSize}">
+  <StackPanel Margin="26,24,26,22">
+
+    <TextBlock Text="{Binding [path], Source={x:Static local:Loc.Instance}}"
+               Foreground="{DynamicResource MutedBrush}" FontSize="{DynamicResource SmallFontSize}"/>
+    <Grid Margin="0,6,0,0">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*"/>
+        <ColumnDefinition Width="Auto"/>
+      </Grid.ColumnDefinitions>
+      <TextBox x:Name="PathBox" Style="{StaticResource InputStyle}" FlowDirection="LeftToRight"
+               LostFocus="PathBox_LostFocus"/>
+      <Button Grid.Column="1" Style="{StaticResource GhostButton}" Height="42" Margin="8,0,0,0" Click="Browse_Click">
+        <StackPanel Orientation="Horizontal">
+          <Path Data="{StaticResource IcoFolder}" Style="{StaticResource Ico}"/>
+          <TextBlock Text="{Binding [browse], Source={x:Static local:Loc.Instance}}" Margin="8,0,0,0"
+                     VerticalAlignment="Center"/>
+        </StackPanel>
+      </Button>
+    </Grid>
+
+    <Grid Margin="0,16,0,0">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*"/>
+        <ColumnDefinition Width="170"/>
+      </Grid.ColumnDefinitions>
+      <StackPanel Grid.Column="0">
+        <TextBlock Text="{Binding [name], Source={x:Static local:Loc.Instance}}"
+                   Foreground="{DynamicResource MutedBrush}" FontSize="{DynamicResource SmallFontSize}" Margin="0,0,0,6"/>
+        <TextBox x:Name="NameBox" Style="{StaticResource InputStyle}"/>
+      </StackPanel>
+      <StackPanel Grid.Column="1" Margin="12,0,0,0">
+        <TextBlock Text="{Binding [wait], Source={x:Static local:Loc.Instance}}"
+                   Foreground="{DynamicResource MutedBrush}" FontSize="{DynamicResource SmallFontSize}"
+                   Margin="0,0,0,6" TextTrimming="CharacterEllipsis"/>
+        <TextBox x:Name="WaitBox" Style="{StaticResource InputStyle}" MaxLength="4" TextAlignment="Center"
+                 FlowDirection="LeftToRight" PreviewTextInput="Digits_PreviewTextInput"/>
+      </StackPanel>
+    </Grid>
+
+    <TextBlock Text="{Binding [proc], Source={x:Static local:Loc.Instance}}"
+               Foreground="{DynamicResource MutedBrush}" FontSize="{DynamicResource SmallFontSize}" Margin="0,16,0,6"/>
+    <TextBox x:Name="ProcBox" Style="{StaticResource InputStyle}" FlowDirection="LeftToRight"/>
+    <TextBlock Text="{Binding [proc_hint], Source={x:Static local:Loc.Instance}}"
+               Foreground="{DynamicResource MutedBrush}" FontSize="{DynamicResource SmallFontSize}"
+               TextWrapping="Wrap" Margin="2,6,0,0"/>
+
+    <Grid Margin="0,20,0,0">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*"/>
+        <ColumnDefinition Width="Auto"/>
+      </Grid.ColumnDefinitions>
+      <TextBlock Text="{Binding [admin], Source={x:Static local:Loc.Instance}}" VerticalAlignment="Center"/>
+      <CheckBox x:Name="AdminSw" Grid.Column="1" Style="{StaticResource ToggleSwitch}"/>
+    </Grid>
+    <Grid Margin="0,14,0,0">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*"/>
+        <ColumnDefinition Width="Auto"/>
+      </Grid.ColumnDefinitions>
+      <TextBlock Text="{Binding [minimized], Source={x:Static local:Loc.Instance}}" VerticalAlignment="Center"/>
+      <CheckBox x:Name="MinSw" Grid.Column="1" Style="{StaticResource ToggleSwitch}"/>
+    </Grid>
+
+    <TextBlock x:Name="ErrorText" Foreground="{DynamicResource AccentBrush}" FontSize="{DynamicResource SmallFontSize}"
+               Margin="0,14,0,0" MinHeight="18"/>
+
+    <Grid Margin="0,8,0,0">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*"/>
+        <ColumnDefinition Width="Auto"/>
+      </Grid.ColumnDefinitions>
+      <Button x:Name="SaveBtn" Style="{StaticResource PrimaryButton}" Height="46" IsDefault="True" Click="Save_Click"/>
+      <Button x:Name="CancelBtn" Grid.Column="1" Style="{StaticResource GhostButton}" Height="46" MinWidth="120"
+              Margin="10,0,0,0" IsCancel="True"/>
+    </Grid>
+  </StackPanel>
+</Window>

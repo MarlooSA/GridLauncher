@@ -1,0 +1,403 @@
+<Application x:Class="GridLauncher.App"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+  <Application.Resources>
+    <ResourceDictionary>
+
+      <SolidColorBrush x:Key="DangerHoverBrush" Color="#33E0382E"/>
+
+      <!-- ===== الأيقونات (شبكة 24×24) ===== -->
+      <Geometry x:Key="IcoPlus">M12,5 L12,19 M5,12 L19,12</Geometry>
+      <Geometry x:Key="IcoX">M6,6 L18,18 M18,6 L6,18</Geometry>
+      <Geometry x:Key="IcoTrash">M4,7 L20,7 M9,7 L9,4 L15,4 L15,7 M6,7 L7,20 L17,20 L18,7 M10,11 L10,16 M14,11 L14,16</Geometry>
+      <Geometry x:Key="IcoPencil">M4,20 L5,15 L16,4 L20,8 L9,19 Z M14,6 L18,10</Geometry>
+      <Geometry x:Key="IcoPlay">M8,5.5 L19,12 L8,18.5 Z</Geometry>
+      <Geometry x:Key="IcoStop">M7,7 L17,7 L17,17 L7,17 Z</Geometry>
+      <Geometry x:Key="IcoSun">M8,12 A4,4 0 1 0 16,12 A4,4 0 1 0 8,12 Z M12,2 L12,4.5 M12,19.5 L12,22 M2,12 L4.5,12 M19.5,12 L22,12 M4.9,4.9 L6.7,6.7 M17.3,17.3 L19.1,19.1 M4.9,19.1 L6.7,17.3 M17.3,6.7 L19.1,4.9</Geometry>
+      <Geometry x:Key="IcoMoon">M12,3 A6,6 0 0 0 21,12 A9,9 0 1 1 12,3 Z</Geometry>
+      <Geometry x:Key="IcoGrip">M9,6 L9,6.01 M15,6 L15,6.01 M9,12 L9,12.01 M15,12 L15,12.01 M9,18 L9,18.01 M15,18 L15,18.01</Geometry>
+      <Geometry x:Key="IcoApps">M4,4 L10,4 L10,10 L4,10 Z M14,4 L20,4 L20,10 L14,10 Z M4,14 L10,14 L10,20 L4,20 Z M14,14 L20,14 L20,20 L14,20 Z</Geometry>
+      <Geometry x:Key="IcoSliders">M4,7 L6.7,7 M11.3,7 L20,7 M6.7,7 A2.3,2.3 0 1 0 11.3,7 A2.3,2.3 0 1 0 6.7,7 Z M4,12 L12.7,12 M17.3,12 L20,12 M12.7,12 A2.3,2.3 0 1 0 17.3,12 A2.3,2.3 0 1 0 12.7,12 Z M4,17 L5.7,17 M10.3,17 L20,17 M5.7,17 A2.3,2.3 0 1 0 10.3,17 A2.3,2.3 0 1 0 5.7,17 Z</Geometry>
+      <Geometry x:Key="IcoFolder">M3,8 L3,18 Q3,19 4,19 L20,19 Q21,19 21,18 L21,10 Q21,9 20,9 L12,9 L10,7 L4,7 Q3,7 3,8 Z</Geometry>
+      <Geometry x:Key="IcoChevron">M6,9 L12,15 L18,9</Geometry>
+      <Geometry x:Key="IcoDiscord">M20.317,4.3698 A19.7913,19.7913 0 0 0 15.4319,2.8546 A0.0741,0.0741 0 0 0 15.3534,2.8917 C15.1424,3.267 14.9087,3.7565 14.7451,4.1412 C12.9004,3.865 11.0651,3.865 9.2583,4.1412 C9.0947,3.7479 8.8525,3.267 8.6406,2.8917 A0.077,0.077 0 0 0 8.5621,2.8547 A19.7363,19.7363 0 0 0 3.6769,4.3697 A0.0699,0.0699 0 0 0 3.6448,4.3974 C0.5334,9.0458 -0.319,13.5799 0.0992,18.0578 A0.0824,0.0824 0 0 0 0.1304,18.1139 C2.1832,19.6215 4.1717,20.5367 6.1233,21.1433 A0.0777,0.0777 0 0 0 6.2075,21.1157 C6.6691,20.4853 7.0806,19.8205 7.4335,19.1215 A0.076,0.076 0 0 0 7.3919,19.0158 C6.7391,18.7682 6.1176,18.4663 5.5197,18.1235 A0.077,0.077 0 0 1 5.5121,17.9958 C5.6379,17.9015 5.7638,17.8035 5.8839,17.7044 A0.0743,0.0743 0 0 1 5.9615,17.6939 C9.8893,19.4872 14.1415,19.4872 18.0229,17.6939 A0.0739,0.0739 0 0 1 18.1014,17.7034 C18.2216,17.8024 18.3474,17.9015 18.4742,17.9958 A0.077,0.077 0 0 1 18.4676,18.1234 A12.2986,12.2986 0 0 1 16.5946,19.0148 A0.0766,0.0766 0 0 0 16.5539,19.1215 C16.9143,19.8195 17.3258,20.4843 17.7789,21.1147 A0.076,0.076 0 0 0 17.8631,21.1433 C19.8241,20.5366 21.8126,19.6214 23.8654,18.1139 A0.077,0.077 0 0 0 23.8967,18.0587 C24.3971,12.8817 23.0585,8.3848 20.3482,4.3983 A0.061,0.061 0 0 0 20.317,4.3697 Z M8.02,15.3312 C6.8375,15.3312 5.8631,14.2455 5.8631,12.9122 C5.8631,11.579 6.8186,10.4933 8.0201,10.4933 C9.2309,10.4933 10.1958,11.5885 10.1769,12.9123 C10.1769,14.2455 9.2214,15.3312 8.02,15.3312 Z M15.9948,15.3312 C14.8123,15.3312 13.8379,14.2455 13.8379,12.9122 C13.8379,11.579 14.7933,10.4933 15.9948,10.4933 C17.2056,10.4933 18.1705,11.5885 18.1516,12.9123 C18.1516,14.2455 17.2056,15.3312 15.9948,15.3312 Z</Geometry>
+
+      <!-- ===== أنماط الأيقونات ===== -->
+      <Style x:Key="Ico" TargetType="Path">
+        <Setter Property="Width" Value="24"/>
+        <Setter Property="Height" Value="24"/>
+        <Setter Property="Stretch" Value="None"/>
+        <Setter Property="Stroke" Value="{DynamicResource TextBrush}"/>
+        <Setter Property="StrokeThickness" Value="2"/>
+        <Setter Property="StrokeStartLineCap" Value="Round"/>
+        <Setter Property="StrokeEndLineCap" Value="Round"/>
+        <Setter Property="StrokeLineJoin" Value="Round"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="LayoutTransform">
+          <Setter.Value>
+            <ScaleTransform ScaleX="0.8333" ScaleY="0.8333"/>
+          </Setter.Value>
+        </Setter>
+      </Style>
+      <Style x:Key="IcoMuted" TargetType="Path" BasedOn="{StaticResource Ico}">
+        <Setter Property="Stroke" Value="{DynamicResource MutedBrush}"/>
+      </Style>
+      <Style x:Key="IcoWhite" TargetType="Path" BasedOn="{StaticResource Ico}">
+        <Setter Property="Stroke" Value="White"/>
+      </Style>
+      <Style x:Key="IcoFillWhite" TargetType="Path" BasedOn="{StaticResource Ico}">
+        <Setter Property="Stroke" Value="White"/>
+        <Setter Property="Fill" Value="White"/>
+      </Style>
+      <Style x:Key="IcoDiscordStyle" TargetType="Path" BasedOn="{StaticResource Ico}">
+        <Setter Property="Stroke" Value="{x:Null}"/>
+        <Setter Property="StrokeThickness" Value="0"/>
+        <Setter Property="Fill" Value="#5865F2"/>
+      </Style>
+
+      <!-- ===== الأزرار ===== -->
+      <Style x:Key="PrimaryButton" TargetType="Button">
+        <Setter Property="Foreground" Value="White"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="Button">
+              <Border x:Name="Bd" Background="{DynamicResource AccentBrush}" CornerRadius="12" Padding="26,0">
+                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              </Border>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                  <Setter TargetName="Bd" Property="Background" Value="{DynamicResource AccentHoverBrush}"/>
+                </Trigger>
+                <Trigger Property="IsEnabled" Value="False">
+                  <Setter TargetName="Bd" Property="Background" Value="{DynamicResource BorderBrush}"/>
+                  <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
+                </Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+
+      <Style x:Key="GhostButton" TargetType="Button">
+        <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="Button">
+              <Border x:Name="Bd" Background="Transparent" BorderBrush="{DynamicResource BorderBrush}"
+                      BorderThickness="1" CornerRadius="12" Padding="22,0">
+                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              </Border>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                  <Setter TargetName="Bd" Property="Background" Value="{DynamicResource CardHoverBrush}"/>
+                  <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource BorderHoverBrush}"/>
+                </Trigger>
+                <Trigger Property="IsEnabled" Value="False">
+                  <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
+                </Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+
+      <Style x:Key="IconButton" TargetType="Button">
+        <Setter Property="Width" Value="40"/>
+        <Setter Property="Height" Value="40"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="Button">
+              <Border x:Name="Bd" Background="Transparent" CornerRadius="10">
+                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              </Border>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                  <Setter TargetName="Bd" Property="Background" Value="{DynamicResource CardHoverBrush}"/>
+                </Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+
+      <Style x:Key="DangerIconButton" TargetType="Button">
+        <Setter Property="Width" Value="40"/>
+        <Setter Property="Height" Value="40"/>
+        <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="Button">
+              <Border x:Name="Bd" Background="Transparent" CornerRadius="10">
+                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              </Border>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                  <Setter TargetName="Bd" Property="Background" Value="{DynamicResource DangerHoverBrush}"/>
+                </Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+
+      <Style x:Key="FlatButton" TargetType="Button">
+        <Setter Property="Height" Value="46"/>
+        <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="Button">
+              <Border x:Name="Bd" Background="Transparent" CornerRadius="12" Padding="14,0">
+                <ContentPresenter HorizontalAlignment="Left" VerticalAlignment="Center"/>
+              </Border>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                  <Setter TargetName="Bd" Property="Background" Value="{DynamicResource CardHoverBrush}"/>
+                  <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+                </Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+
+      <!-- ===== أزرار التنقل (الشريط الجانبي) ===== -->
+      <Style x:Key="NavRadio" TargetType="RadioButton">
+        <Setter Property="Height" Value="46"/>
+        <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Margin" Value="0,0,0,6"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="RadioButton">
+              <Border x:Name="Bd" Background="Transparent" BorderBrush="Transparent" BorderThickness="1"
+                      CornerRadius="12" Padding="14,0">
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                  <Path x:Name="Ic" Data="{TemplateBinding Tag}" Style="{StaticResource IcoMuted}"/>
+                  <ContentPresenter Margin="12,0,0,0" VerticalAlignment="Center"/>
+                </StackPanel>
+              </Border>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsMouseOver" Value="True">
+                  <Setter TargetName="Bd" Property="Background" Value="{DynamicResource CardHoverBrush}"/>
+                  <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+                </Trigger>
+                <Trigger Property="IsChecked" Value="True">
+                  <Setter TargetName="Bd" Property="Background" Value="{DynamicResource CardBrush}"/>
+                  <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
+                  <Setter TargetName="Ic" Property="Stroke" Value="{DynamicResource AccentBrush}"/>
+                  <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+                </Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+
+      <!-- ===== مفتاح التفعيل ===== -->
+      <Style x:Key="ToggleSwitch" TargetType="CheckBox">
+        <Setter Property="Width" Value="44"/>
+        <Setter Property="Height" Value="24"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="VerticalAlignment" Value="Center"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="CheckBox">
+              <Grid Background="Transparent">
+                <Border x:Name="Track" CornerRadius="12" Background="{DynamicResource OffBrush}"/>
+                <Ellipse x:Name="Thumb" Width="18" Height="18" Fill="White"
+                         HorizontalAlignment="Left" Margin="3,0,0,0"/>
+              </Grid>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsChecked" Value="True">
+                  <Setter TargetName="Track" Property="Background" Value="{DynamicResource AccentBrush}"/>
+                  <Setter TargetName="Thumb" Property="HorizontalAlignment" Value="Right"/>
+                  <Setter TargetName="Thumb" Property="Margin" Value="0,0,3,0"/>
+                </Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+
+      <!-- ===== حقل الإدخال ===== -->
+      <Style x:Key="InputStyle" TargetType="TextBox">
+        <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+        <Setter Property="CaretBrush" Value="{DynamicResource TextBrush}"/>
+        <Setter Property="SelectionBrush" Value="{DynamicResource AccentBrush}"/>
+        <Setter Property="Padding" Value="12,9"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="Validation.ErrorTemplate" Value="{x:Null}"/>
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="TextBox">
+              <Border x:Name="Bd" Background="{DynamicResource InputBrush}" BorderBrush="{DynamicResource BorderBrush}"
+                      BorderThickness="1" CornerRadius="10" Padding="{TemplateBinding Padding}">
+                <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center" Focusable="False"
+                              HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Hidden"/>
+              </Border>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsKeyboardFocused" Value="True">
+                  <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                </Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+
+      <!-- ===== شريط التمرير ===== -->
+      <Style x:Key="ScrollTrackButton" TargetType="RepeatButton">
+        <Setter Property="Focusable" Value="False"/>
+        <Setter Property="IsTabStop" Value="False"/>
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="RepeatButton">
+              <Border Background="Transparent"/>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+      <Style x:Key="ScrollThumb" TargetType="Thumb">
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="Thumb">
+              <Border Background="{DynamicResource BorderHoverBrush}" CornerRadius="4" Margin="2"/>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+      <Style TargetType="ScrollBar">
+        <Setter Property="Width" Value="12"/>
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="ScrollBar">
+              <Grid Background="Transparent">
+                <Track x:Name="PART_Track" IsDirectionReversed="True">
+                  <Track.DecreaseRepeatButton>
+                    <RepeatButton Command="ScrollBar.PageUpCommand" Style="{StaticResource ScrollTrackButton}"/>
+                  </Track.DecreaseRepeatButton>
+                  <Track.Thumb>
+                    <Thumb Style="{StaticResource ScrollThumb}"/>
+                  </Track.Thumb>
+                  <Track.IncreaseRepeatButton>
+                    <RepeatButton Command="ScrollBar.PageDownCommand" Style="{StaticResource ScrollTrackButton}"/>
+                  </Track.IncreaseRepeatButton>
+                </Track>
+              </Grid>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+        <Style.Triggers>
+          <Trigger Property="Orientation" Value="Horizontal">
+            <Setter Property="Width" Value="Auto"/>
+            <Setter Property="Height" Value="12"/>
+          </Trigger>
+        </Style.Triggers>
+      </Style>
+
+      <!-- ===== شريط التقدم ===== -->
+      <Style x:Key="BarStyle" TargetType="ProgressBar">
+        <Setter Property="Height" Value="8"/>
+        <Setter Property="Maximum" Value="1000"/>
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="ProgressBar">
+              <Grid>
+                <Border x:Name="PART_Track" Background="{DynamicResource BorderBrush}" CornerRadius="4"/>
+                <Border x:Name="PART_Indicator" HorizontalAlignment="Left" Background="{DynamicResource AccentBrush}"
+                        CornerRadius="4"/>
+              </Grid>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+
+      <!-- ===== القائمة المنسدلة ===== -->
+      <Style x:Key="ComboItemStyle" TargetType="ComboBoxItem">
+        <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+        <Setter Property="Padding" Value="12,8"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="ComboBoxItem">
+              <Border x:Name="Bd" Background="Transparent" CornerRadius="8" Padding="{TemplateBinding Padding}">
+                <ContentPresenter/>
+              </Border>
+              <ControlTemplate.Triggers>
+                <Trigger Property="IsHighlighted" Value="True">
+                  <Setter TargetName="Bd" Property="Background" Value="{DynamicResource AccentBrush}"/>
+                  <Setter Property="Foreground" Value="White"/>
+                </Trigger>
+              </ControlTemplate.Triggers>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+
+      <Style x:Key="ComboStyle" TargetType="ComboBox">
+        <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+        <Setter Property="Height" Value="42"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="ItemContainerStyle" Value="{StaticResource ComboItemStyle}"/>
+        <Setter Property="Template">
+          <Setter.Value>
+            <ControlTemplate TargetType="ComboBox">
+              <Grid>
+                <ToggleButton x:Name="Toggle" Focusable="False" ClickMode="Press"
+                              IsChecked="{Binding IsDropDownOpen, Mode=TwoWay, RelativeSource={RelativeSource TemplatedParent}}">
+                  <ToggleButton.Template>
+                    <ControlTemplate TargetType="ToggleButton">
+                      <Border x:Name="Bd" Background="{DynamicResource InputBrush}" BorderBrush="{DynamicResource BorderBrush}"
+                              BorderThickness="1" CornerRadius="10">
+                        <Path Data="{StaticResource IcoChevron}" Style="{StaticResource IcoMuted}"
+                              HorizontalAlignment="Right" Margin="0,0,8,0"/>
+                      </Border>
+                      <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                          <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource BorderHoverBrush}"/>
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                          <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                        </Trigger>
+                      </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                  </ToggleButton.Template>
+                </ToggleButton>
+                <ContentPresenter IsHitTestVisible="False" Margin="14,0,40,0" VerticalAlignment="Center"
+                                  HorizontalAlignment="Left"
+                                  Content="{TemplateBinding SelectionBoxItem}"
+                                  ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"/>
+                <Popup x:Name="PART_Popup" Placement="Bottom" IsOpen="{TemplateBinding IsDropDownOpen}"
+                       AllowsTransparency="True" Focusable="False" PopupAnimation="Fade">
+                  <Border MinWidth="{Binding ActualWidth, ElementName=Toggle}" MaxHeight="{TemplateBinding MaxDropDownHeight}"
+                          Margin="0,4,0,8" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrush}"
+                          BorderThickness="1" CornerRadius="10" Padding="4">
+                    <ScrollViewer HorizontalScrollBarVisibility="Disabled">
+                      <ItemsPresenter KeyboardNavigation.DirectionalNavigation="Contained"/>
+                    </ScrollViewer>
+                  </Border>
+                </Popup>
+              </Grid>
+            </ControlTemplate>
+          </Setter.Value>
+        </Setter>
+      </Style>
+
+    </ResourceDictionary>
+  </Application.Resources>
+</Application>

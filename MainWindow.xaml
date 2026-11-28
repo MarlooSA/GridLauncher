@@ -1,0 +1,412 @@
+<Window x:Class="GridLauncher.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:GridLauncher"
+        Title="Grid Launcher" Width="1080" Height="760" MinWidth="940" MinHeight="660"
+        WindowStartupLocation="CenterScreen"
+        Icon="Assets/icon.ico"
+        Background="{DynamicResource BgBrush}"
+        Foreground="{DynamicResource TextBrush}"
+        FontFamily="{DynamicResource UiFont}"
+        FontSize="{DynamicResource UiFontSize}"
+        UseLayoutRounding="True" PreviewMouseDown="Window_PreviewMouseDown">
+
+  <Window.Resources>
+
+    <!-- حاوية صف القائمة: بدون تحديد، وتدعم الإفلات لإعادة الترتيب -->
+    <Style x:Key="AppItemContainer" TargetType="ListBoxItem">
+      <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
+      <Setter Property="AllowDrop" Value="True"/>
+      <Setter Property="Focusable" Value="False"/>
+      <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+      <Setter Property="Margin" Value="0,0,6,8"/>
+      <EventSetter Event="DragEnter" Handler="Row_DragEnter"/>
+      <EventSetter Event="DragOver" Handler="Row_DragOver"/>
+      <EventSetter Event="DragLeave" Handler="Row_DragLeave"/>
+      <EventSetter Event="Drop" Handler="Row_Drop"/>
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="ListBoxItem">
+            <ContentPresenter/>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <!-- قالب صف التطبيق -->
+    <DataTemplate x:Key="AppRowTemplate" DataType="{x:Type local:AppItem}">
+      <Border x:Name="Card" Height="64" CornerRadius="14" BorderThickness="1" Padding="10,0,12,0"
+              Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrush}">
+        <Grid>
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto"/>
+            <ColumnDefinition Width="Auto"/>
+            <ColumnDefinition Width="Auto"/>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="Auto"/>
+            <ColumnDefinition Width="Auto"/>
+            <ColumnDefinition Width="Auto"/>
+            <ColumnDefinition Width="Auto"/>
+          </Grid.ColumnDefinitions>
+
+          <Border Grid.Column="0" Width="28" Height="44" Background="Transparent" Cursor="SizeAll"
+                  PreviewMouseMove="Grip_PreviewMouseMove"
+                  ToolTip="{Binding [tip_drag], Source={x:Static local:Loc.Instance}}">
+            <Path Data="{StaticResource IcoGrip}" Style="{StaticResource IcoMuted}" StrokeThickness="3"
+                  HorizontalAlignment="Center"/>
+          </Border>
+
+          <Image x:Name="AppIcon" Grid.Column="1" Source="{Binding IconSource}" Width="32" Height="32"
+                 Margin="4,0,0,0" RenderOptions.BitmapScalingMode="HighQuality"/>
+
+          <Grid Grid.Column="2" Width="14" Height="14" Margin="14,0,0,0" VerticalAlignment="Center"
+                ToolTip="{Binding StatusText}" Background="Transparent">
+            <Ellipse x:Name="DotGlow" Fill="{DynamicResource OkBrush}" Opacity="0.25" Visibility="Collapsed"/>
+            <Ellipse x:Name="DotFill" Width="8" Height="8" Fill="{DynamicResource OffBrush}"/>
+          </Grid>
+
+          <TextBlock x:Name="NameText" Grid.Column="3" Text="{Binding Name}" ToolTip="{Binding Name}"
+                     VerticalAlignment="Center" Margin="14,0,10,0" TextTrimming="CharacterEllipsis"/>
+
+          <StackPanel Grid.Column="4" Orientation="Horizontal" VerticalAlignment="Center">
+            <TextBox Style="{StaticResource InputStyle}" Width="66" Padding="6,8" TextAlignment="Center"
+                     MaxLength="4" FlowDirection="LeftToRight"
+                     Text="{Binding Wait, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                     PreviewTextInput="Digits_PreviewTextInput"
+                     ToolTip="{Binding [tip_wait], Source={x:Static local:Loc.Instance}}"/>
+            <TextBlock Text="{Binding [sec], Source={x:Static local:Loc.Instance}}"
+                       Foreground="{DynamicResource MutedBrush}" VerticalAlignment="Center" Margin="6,0,0,0"/>
+          </StackPanel>
+
+          <CheckBox Grid.Column="5" Style="{StaticResource ToggleSwitch}" Margin="16,0,8,0"
+                    IsChecked="{Binding Enabled, Mode=TwoWay}"
+                    ToolTip="{Binding [tip_enabled], Source={x:Static local:Loc.Instance}}"/>
+
+          <Button Grid.Column="6" Style="{StaticResource IconButton}" Width="36" Height="36" Click="EditApp_Click"
+                  ToolTip="{Binding [tip_edit], Source={x:Static local:Loc.Instance}}">
+            <Path Data="{StaticResource IcoPencil}" Style="{StaticResource IcoMuted}"/>
+          </Button>
+
+          <Button Grid.Column="7" Style="{StaticResource DangerIconButton}" Width="36" Height="36" Click="DeleteApp_Click"
+                  ToolTip="{Binding [tip_delete], Source={x:Static local:Loc.Instance}}">
+            <Path Data="{StaticResource IcoTrash}" Style="{StaticResource IcoMuted}"/>
+          </Button>
+        </Grid>
+      </Border>
+      <DataTemplate.Triggers>
+        <DataTrigger Binding="{Binding IsRunning}" Value="True">
+          <Setter TargetName="DotFill" Property="Fill" Value="{DynamicResource OkBrush}"/>
+          <Setter TargetName="DotGlow" Property="Visibility" Value="Visible"/>
+        </DataTrigger>
+        <DataTrigger Binding="{Binding Enabled}" Value="False">
+          <Setter TargetName="NameText" Property="Foreground" Value="{DynamicResource MutedBrush}"/>
+          <Setter TargetName="AppIcon" Property="Opacity" Value="0.4"/>
+        </DataTrigger>
+        <DataTrigger Binding="{Binding DropHint}" Value="True">
+          <Setter TargetName="Card" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+        </DataTrigger>
+      </DataTemplate.Triggers>
+    </DataTemplate>
+
+  </Window.Resources>
+
+  <Grid x:Name="LayoutRoot" Focusable="True" KeyboardNavigation.IsTabStop="False">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="84"/>
+      <RowDefinition Height="*"/>
+    </Grid.RowDefinitions>
+
+    <!-- ================= الشريط العلوي ================= -->
+    <Border Grid.Row="0" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}"
+            BorderThickness="0,0,0,1">
+      <Grid Margin="20,0">
+        <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="Auto"/>
+          <ColumnDefinition Width="Auto"/>
+          <ColumnDefinition Width="Auto"/>
+          <ColumnDefinition Width="*"/>
+          <ColumnDefinition Width="Auto"/>
+          <ColumnDefinition Width="Auto"/>
+        </Grid.ColumnDefinitions>
+
+        <Border Grid.Column="0" Width="64" Height="64" CornerRadius="14" Background="#16161A">
+          <Image Source="Assets/logo.png" Width="52" Height="52" RenderOptions.BitmapScalingMode="HighQuality"/>
+        </Border>
+
+        <TextBlock x:Name="BrandText" Grid.Column="1" Text="Grid Launcher" VerticalAlignment="Center"
+                   FontFamily="{DynamicResource SciFont}" FontSize="30" Margin="14,0,0,0"/>
+
+        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Margin="30,0,0,0">
+          <ComboBox x:Name="ProfileCombo" Style="{StaticResource ComboStyle}" MinWidth="210"
+                    SelectionChanged="Profile_Changed">
+            <ComboBox.ItemTemplate>
+              <DataTemplate><TextBlock Text="{Binding Name}"/></DataTemplate>
+            </ComboBox.ItemTemplate>
+          </ComboBox>
+          <Button x:Name="AddProfileBtn" Style="{StaticResource IconButton}" Margin="8,0,0,0" Click="AddProfile_Click">
+            <Path Data="{StaticResource IcoPlus}" Style="{StaticResource Ico}"/>
+          </Button>
+          <Button x:Name="DelProfileBtn" Style="{StaticResource DangerIconButton}" Click="DelProfile_Click">
+            <Path Data="{StaticResource IcoTrash}" Style="{StaticResource Ico}"/>
+          </Button>
+        </StackPanel>
+
+        <Button x:Name="ThemeBtn" Grid.Column="4" Style="{StaticResource IconButton}" Width="44" Height="44"
+                Click="Theme_Click">
+          <Path x:Name="ThemeIcon" Style="{StaticResource Ico}"/>
+        </Button>
+
+        <Button x:Name="LangBtn" Grid.Column="5" Style="{StaticResource GhostButton}" Height="44" MinWidth="100"
+                Margin="8,0,0,0" Click="Lang_Click"
+                Content="{Binding [lang_btn], Source={x:Static local:Loc.Instance}}"/>
+      </Grid>
+    </Border>
+
+    <!-- ================= الجسم ================= -->
+    <Grid Grid.Row="1">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="236"/>
+        <ColumnDefinition Width="*"/>
+      </Grid.ColumnDefinitions>
+
+      <!-- الشريط الجانبي -->
+      <Border Grid.Column="0" Background="{DynamicResource SurfaceBrush}" BorderBrush="{DynamicResource BorderBrush}"
+              BorderThickness="0,0,1,0">
+        <Grid Margin="14,18,14,14">
+          <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+          </Grid.RowDefinitions>
+
+          <StackPanel Grid.Row="0">
+            <RadioButton x:Name="NavApps" GroupName="nav" IsChecked="True" Style="{StaticResource NavRadio}"
+                         Tag="{StaticResource IcoApps}" Click="Nav_Click"
+                         Content="{Binding [apps], Source={x:Static local:Loc.Instance}}"/>
+            <RadioButton x:Name="NavSettings" GroupName="nav" Style="{StaticResource NavRadio}"
+                         Tag="{StaticResource IcoSliders}" Click="Nav_Click"
+                         Content="{Binding [settings], Source={x:Static local:Loc.Instance}}"/>
+          </StackPanel>
+
+          <StackPanel Grid.Row="2">
+            <Border Height="1" Background="{DynamicResource BorderBrush}" Margin="0,0,0,12"/>
+            <TextBlock Text="{Binding [copyright], Source={x:Static local:Loc.Instance}}"
+                       Foreground="{DynamicResource MutedBrush}" FontSize="{DynamicResource SmallFontSize}"
+                       TextWrapping="Wrap" TextAlignment="Center" Margin="4,0,4,8"/>
+            <Button Style="{StaticResource FlatButton}" Click="ServerInvite_Click">
+              <TextBlock Text="discord.gg/3sim" FlowDirection="LeftToRight"/>
+            </Button>
+            <Button Style="{StaticResource FlatButton}" Click="Discord_Click"
+                    ToolTip="{Binding [tip_copy], Source={x:Static local:Loc.Instance}}">
+              <StackPanel Orientation="Horizontal">
+                <Path Data="{StaticResource IcoDiscord}" Style="{StaticResource IcoDiscordStyle}"/>
+                <TextBlock Text="by v.nn" VerticalAlignment="Center" Margin="12,0,0,0"/>
+              </StackPanel>
+            </Button>
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <!-- ===== صفحة التطبيقات ===== -->
+      <Grid x:Name="AppsPage" Grid.Column="1" Margin="28,24" Background="Transparent" AllowDrop="True"
+            PreviewDragEnter="Files_DragOver" PreviewDragOver="Files_DragOver" PreviewDrop="Files_Drop">
+        <Grid.RowDefinitions>
+          <RowDefinition Height="Auto"/>
+          <RowDefinition Height="*"/>
+          <RowDefinition Height="Auto"/>
+          <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <Grid Grid.Row="0" Margin="0,0,0,14">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="Auto"/>
+          </Grid.ColumnDefinitions>
+          <StackPanel Grid.Column="0" VerticalAlignment="Center">
+            <TextBlock x:Name="ProfileTitle" FontSize="{DynamicResource H1Size}" TextTrimming="CharacterEllipsis"/>
+            <TextBlock x:Name="CountText" Foreground="{DynamicResource MutedBrush}"
+                       FontSize="{DynamicResource SmallFontSize}"/>
+          </StackPanel>
+          <Button Grid.Column="1" Style="{StaticResource PrimaryButton}" Height="46" Click="AddApp_Click">
+            <StackPanel Orientation="Horizontal">
+              <Path Data="{StaticResource IcoPlus}" Style="{StaticResource IcoWhite}"/>
+              <TextBlock Text="{Binding [add_app], Source={x:Static local:Loc.Instance}}" Margin="10,0,0,0"
+                         VerticalAlignment="Center"/>
+            </StackPanel>
+          </Button>
+        </Grid>
+
+        <Grid Grid.Row="1">
+          <ListBox x:Name="AppsList" Background="Transparent" BorderThickness="0" Focusable="False"
+                   HorizontalContentAlignment="Stretch" ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                   ItemTemplate="{StaticResource AppRowTemplate}"
+                   ItemContainerStyle="{StaticResource AppItemContainer}"/>
+          <StackPanel x:Name="EmptyState" VerticalAlignment="Center" HorizontalAlignment="Center" Visibility="Collapsed">
+            <Path Data="{StaticResource IcoApps}" Style="{StaticResource IcoMuted}" HorizontalAlignment="Center"
+                  Opacity="0.5" RenderTransformOrigin="0.5,0.5">
+              <Path.LayoutTransform>
+                <ScaleTransform ScaleX="2.4" ScaleY="2.4"/>
+              </Path.LayoutTransform>
+            </Path>
+            <TextBlock Text="{Binding [empty_title], Source={x:Static local:Loc.Instance}}"
+                       FontSize="{DynamicResource H2Size}" HorizontalAlignment="Center" Margin="0,18,0,4"/>
+            <TextBlock Text="{Binding [empty_hint], Source={x:Static local:Loc.Instance}}"
+                       Foreground="{DynamicResource MutedBrush}" TextWrapping="Wrap" TextAlignment="Center"
+                       MaxWidth="360"/>
+          </StackPanel>
+        </Grid>
+
+        <!-- بطاقة التقدم -->
+        <Border x:Name="ProgressCard" Grid.Row="2" Visibility="Collapsed" Margin="0,8,0,12" Padding="18,14"
+                CornerRadius="16" BorderThickness="1" Background="{DynamicResource CardBrush}"
+                BorderBrush="{DynamicResource BorderBrush}">
+          <StackPanel>
+            <Grid Margin="0,0,0,10">
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="Auto"/>
+              </Grid.ColumnDefinitions>
+              <TextBlock x:Name="ProgressTitle" TextTrimming="CharacterEllipsis"/>
+              <TextBlock x:Name="ProgressSub" Grid.Column="1" Foreground="{DynamicResource MutedBrush}"
+                         FontSize="{DynamicResource SmallFontSize}"/>
+            </Grid>
+            <ProgressBar x:Name="RunBar" Style="{StaticResource BarStyle}"/>
+          </StackPanel>
+        </Border>
+
+        <!-- تشغيل الكل / إغلاق الكل -->
+        <Grid Grid.Row="3">
+          <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="Auto"/>
+          </Grid.ColumnDefinitions>
+          <Button x:Name="RunBtn" Grid.Column="0" Style="{StaticResource PrimaryButton}" Height="58" Click="Run_Click">
+            <StackPanel Orientation="Horizontal">
+              <Path x:Name="RunIcon" Style="{StaticResource IcoFillWhite}"/>
+              <TextBlock x:Name="RunText" Margin="10,0,0,0" VerticalAlignment="Center"/>
+            </StackPanel>
+          </Button>
+          <Button x:Name="CloseBtn" Grid.Column="1" Style="{StaticResource GhostButton}" Height="58" MinWidth="180"
+                  Margin="12,0,0,0" Click="CloseAll_Click">
+            <StackPanel Orientation="Horizontal">
+              <Path Data="{StaticResource IcoX}" Style="{StaticResource Ico}"/>
+              <TextBlock Text="{Binding [close_all], Source={x:Static local:Loc.Instance}}" Margin="10,0,0,0"
+                         VerticalAlignment="Center"/>
+            </StackPanel>
+          </Button>
+        </Grid>
+      </Grid>
+
+      <!-- ===== صفحة الإعدادات ===== -->
+      <Grid x:Name="SettingsPage" Grid.Column="1" Margin="28,24" Visibility="Collapsed">
+        <StackPanel>
+          <TextBlock Text="{Binding [settings], Source={x:Static local:Loc.Instance}}"
+                     FontSize="{DynamicResource H1Size}" Margin="0,0,0,18"/>
+
+          <TextBlock Text="{Binding [set_hotkeys], Source={x:Static local:Loc.Instance}}"
+                     Foreground="{DynamicResource MutedBrush}" FontSize="{DynamicResource SmallFontSize}"
+                     Margin="2,0,0,8"/>
+          <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrush}"
+                  BorderThickness="1" CornerRadius="16" Padding="20,4">
+            <StackPanel>
+              <Grid Margin="0,13">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*"/>
+                  <ColumnDefinition Width="Auto"/>
+                  <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="{Binding [hk_run], Source={x:Static local:Loc.Instance}}" VerticalAlignment="Center"/>
+                <TextBox x:Name="HkRun" Grid.Column="1" Style="{StaticResource InputStyle}" Width="220"
+                         FlowDirection="LeftToRight" IsReadOnly="True" Cursor="Arrow"
+                         InputMethod.IsInputMethodEnabled="False"
+                         PreviewKeyDown="Hk_PreviewKeyDown" GotKeyboardFocus="Hk_GotFocus" LostKeyboardFocus="Hk_LostFocus"/>
+                <Button Grid.Column="2" Style="{StaticResource IconButton}" Width="36" Height="36" Margin="8,0,0,0"
+                        Click="HkRunClear_Click" ToolTip="{Binding [clear], Source={x:Static local:Loc.Instance}}">
+                  <Path Data="{StaticResource IcoX}" Style="{StaticResource IcoMuted}"/>
+                </Button>
+              </Grid>
+              <Border Height="1" Background="{DynamicResource BorderBrush}"/>
+              <Grid Margin="0,13">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*"/>
+                  <ColumnDefinition Width="Auto"/>
+                  <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="{Binding [hk_close], Source={x:Static local:Loc.Instance}}" VerticalAlignment="Center"/>
+                <TextBox x:Name="HkClose" Grid.Column="1" Style="{StaticResource InputStyle}" Width="220"
+                         FlowDirection="LeftToRight" IsReadOnly="True" Cursor="Arrow"
+                         InputMethod.IsInputMethodEnabled="False"
+                         PreviewKeyDown="Hk_PreviewKeyDown" GotKeyboardFocus="Hk_GotFocus" LostKeyboardFocus="Hk_LostFocus"/>
+                <Button Grid.Column="2" Style="{StaticResource IconButton}" Width="36" Height="36" Margin="8,0,0,0"
+                        Click="HkCloseClear_Click" ToolTip="{Binding [clear], Source={x:Static local:Loc.Instance}}">
+                  <Path Data="{StaticResource IcoX}" Style="{StaticResource IcoMuted}"/>
+                </Button>
+              </Grid>
+            </StackPanel>
+          </Border>
+          <TextBlock Text="{Binding [hk_hint], Source={x:Static local:Loc.Instance}}"
+                     Foreground="{DynamicResource MutedBrush}" FontSize="{DynamicResource SmallFontSize}"
+                     Margin="4,8,0,0"/>
+
+          <TextBlock Text="{Binding [set_system], Source={x:Static local:Loc.Instance}}"
+                     Foreground="{DynamicResource MutedBrush}" FontSize="{DynamicResource SmallFontSize}"
+                     Margin="2,26,0,8"/>
+          <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrush}"
+                  BorderThickness="1" CornerRadius="16" Padding="20,4">
+            <StackPanel>
+              <Grid Margin="0,14">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*"/>
+                  <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="{Binding [autostart], Source={x:Static local:Loc.Instance}}" VerticalAlignment="Center"/>
+                <CheckBox x:Name="AutoSw" Grid.Column="1" Style="{StaticResource ToggleSwitch}" Click="Autostart_Click"/>
+              </Grid>
+              <Border Height="1" Background="{DynamicResource BorderBrush}"/>
+              <Grid Margin="0,14">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*"/>
+                  <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="{Binding [start_minimized], Source={x:Static local:Loc.Instance}}" VerticalAlignment="Center"
+                           TextWrapping="Wrap" Margin="0,0,16,0"/>
+                <CheckBox x:Name="StartMinSw" Grid.Column="1" Style="{StaticResource ToggleSwitch}" Click="StartMin_Click"/>
+              </Grid>
+              <Border Height="1" Background="{DynamicResource BorderBrush}"/>
+              <Grid Margin="0,14">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*"/>
+                  <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="{Binding [tray], Source={x:Static local:Loc.Instance}}" VerticalAlignment="Center"
+                           TextWrapping="Wrap" Margin="0,0,16,0"/>
+                <CheckBox x:Name="TraySw" Grid.Column="1" Style="{StaticResource ToggleSwitch}" Click="Tray_Click"/>
+              </Grid>
+              <Border Height="1" Background="{DynamicResource BorderBrush}"/>
+              <Grid Margin="0,12">
+                <Grid.ColumnDefinitions>
+                  <ColumnDefinition Width="*"/>
+                  <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <TextBlock Text="{Binding [after], Source={x:Static local:Loc.Instance}}" VerticalAlignment="Center"/>
+                <ComboBox x:Name="AfterCombo" Grid.Column="1" Style="{StaticResource ComboStyle}" Width="230" Height="40"
+                          SelectionChanged="After_Changed">
+                  <ComboBoxItem Tag="none" Content="{Binding [after_none], Source={x:Static local:Loc.Instance}}"/>
+                  <ComboBoxItem Tag="minimize" Content="{Binding [after_min], Source={x:Static local:Loc.Instance}}"/>
+                  <ComboBoxItem Tag="close" Content="{Binding [after_close], Source={x:Static local:Loc.Instance}}"/>
+                </ComboBox>
+              </Grid>
+            </StackPanel>
+          </Border>
+        </StackPanel>
+      </Grid>
+    </Grid>
+
+    <!-- رسالة صغيرة (Toast) -->
+    <Border x:Name="ToastBox" Grid.Row="0" Grid.RowSpan="2" HorizontalAlignment="Center" VerticalAlignment="Bottom"
+            Margin="0,0,0,36" Padding="22,10" CornerRadius="12" Opacity="0" IsHitTestVisible="False"
+            Background="{DynamicResource TextBrush}">
+      <TextBlock x:Name="ToastText" Foreground="{DynamicResource BgBrush}"/>
+    </Border>
+  </Grid>
+</Window>
