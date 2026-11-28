@@ -17,13 +17,9 @@
 
 ### التحميل والتشغيل 🚀
 
-افتح [صفحة الإصدارات](https://github.com/MarlooSA/GridLauncher/releases/latest)، وحمّل `GridLauncher.exe` من قسم **Assets**. شغّله على ويندوز 64 بت. البرنامج ملف واحد وما يحتاج تثبيت .NET.
-
+افتح [صفحة الإصدارات](https://github.com/MarlooSA/GridLauncher/releases/latest)، وحمّل `GridLauncher.exe` من قسم **Assets**.  البرنامج ملف واحد وما يحتاج تثبيت .NET.
 > 🧪 **الإصدار الحالي تجريبي.** إذا واجهتك مشكلة أو عندك اقتراح، شاركنا في [ديسكورد](https://discord.gg/3sim) أو افتح [بلاغًا على GitHub](https://github.com/MarlooSA/GridLauncher/issues).
 
-### للمطورين 🛠️
-
-المشروع مبني بلغة C# وWPF باستخدام .NET 8. بعد تثبيت .NET 8 SDK، شغّل `build.bat` للبناء محليًا. تقدر تستخدم **Build exe** من تبويب **Actions** أيضًا.
 
 ---
 
@@ -39,7 +35,7 @@
 
 ### Download and run 🚀
 
-Open the [latest release](https://github.com/MarlooSA/GridLauncher/releases/latest) and download `GridLauncher.exe` from **Assets**. Run it on 64-bit Windows. The single executable includes the required .NET runtime.
+Open the [latest release](https://github.com/MarlooSA/GridLauncher/releases/latest) and download `GridLauncher.exe` from **Assets**. The single executable includes the required .NET runtime.
 
 > 🧪 **This is a beta release.** Found a bug or have an idea? Join us on [Discord](https://discord.gg/3sim) or [open an issue](https://github.com/MarlooSA/GridLauncher/issues).
 
