@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="Assets/app-logo.png" alt="Grid Launcher" width="150">
+  <img src="src/Assets/app-logo.png" alt="Grid Launcher" width="150">
   <h1>Grid Launcher 🏁</h1>
   <p><strong>جهّز برامج السباقات وشغّلها بالترتيب بضغطة وحدة.</strong><br>Set up your racing apps and launch them in order with one click.</p>
   <p><a href="https://github.com/MarlooSA/GridLauncher/releases/latest">⬇️ حمّل آخر إصدار · Download latest release</a> · <a href="https://discord.gg/3sim">💬 عرب سيم · Arab Sim Discord</a></p>
@@ -43,4 +43,4 @@ Open the [latest release](https://github.com/MarlooSA/GridLauncher/releases/late
 
 ### Build from source 🛠️
 
-Grid Launcher is built with C#, WPF, and .NET 8. Install the .NET 8 SDK and run `build.bat` locally, or use the **Build exe** workflow in **Actions**.
+Grid Launcher is built with C#, WPF, and .NET 8. Install the .NET 8 SDK and run `src\build.bat` locally, or use the **Build exe** workflow in **Actions**.
