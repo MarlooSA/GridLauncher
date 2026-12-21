@@ -26,6 +26,14 @@ namespace GridLauncher
         static extern bool IsWindowVisible(IntPtr hwnd);
         [DllImport("user32.dll", EntryPoint = "GetWindowLongW")]
         static extern int GetWindowLong(IntPtr hwnd, int index);
+        [DllImport("user32.dll", EntryPoint = "SetWindowLongW")]
+        static extern int SetWindowLong(IntPtr hwnd, int index, int value);
+
+        internal static void MakeOverlay(IntPtr hwnd)
+        {
+            const int extendedStyle = -20, transparent = 0x20, noActivate = 0x08000000;
+            SetWindowLong(hwnd, extendedStyle, GetWindowLong(hwnd, extendedStyle) | transparent | noActivate);
+        }
 
         [DllImport("user32.dll")]
         static extern IntPtr GetWindow(IntPtr hwnd, uint command);

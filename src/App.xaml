@@ -7,6 +7,9 @@
       <SolidColorBrush x:Key="DangerHoverBrush" Color="#33E0382E"/>
 
       <!-- ===== الأيقونات (شبكة 24×24) ===== -->
+      <Geometry x:Key="IcoPalette">M12 3 A9 9 0 1 0 12 21 C16 21 11 15 16 15 L18 15 C23 15 22 3 12 3 Z M7 12 L7 12.3 M10 8 L10 8.3 M15 8 L15 8.3 M17 11 L17 11.3</Geometry>
+      <Geometry x:Key="IcoCheck">M20.5 9 A9 9 0 1 1 16 4 M8 11 L12 15 L21 5</Geometry>
+      <Geometry x:Key="IcoArrow">M4 12 H20 M14 6 L20 12 L14 18</Geometry>
       <Geometry x:Key="IcoPlus">M12,5 L12,19 M5,12 L19,12</Geometry>
       <Geometry x:Key="IcoX">M6,6 L18,18 M18,6 L6,18</Geometry>
       <Geometry x:Key="IcoTrash">M4,7 L20,7 M9,7 L9,4 L15,4 L15,7 M6,7 L7,20 L17,20 L18,7 M10,11 L10,16 M14,11 L14,16</Geometry>
@@ -22,8 +25,11 @@
       <Geometry x:Key="IcoChevron">M6,9 L12,15 L18,9</Geometry>
       <Geometry x:Key="IcoDiscord">M20.317,4.3698 A19.7913,19.7913 0 0 0 15.4319,2.8546 A0.0741,0.0741 0 0 0 15.3534,2.8917 C15.1424,3.267 14.9087,3.7565 14.7451,4.1412 C12.9004,3.865 11.0651,3.865 9.2583,4.1412 C9.0947,3.7479 8.8525,3.267 8.6406,2.8917 A0.077,0.077 0 0 0 8.5621,2.8547 A19.7363,19.7363 0 0 0 3.6769,4.3697 A0.0699,0.0699 0 0 0 3.6448,4.3974 C0.5334,9.0458 -0.319,13.5799 0.0992,18.0578 A0.0824,0.0824 0 0 0 0.1304,18.1139 C2.1832,19.6215 4.1717,20.5367 6.1233,21.1433 A0.0777,0.0777 0 0 0 6.2075,21.1157 C6.6691,20.4853 7.0806,19.8205 7.4335,19.1215 A0.076,0.076 0 0 0 7.3919,19.0158 C6.7391,18.7682 6.1176,18.4663 5.5197,18.1235 A0.077,0.077 0 0 1 5.5121,17.9958 C5.6379,17.9015 5.7638,17.8035 5.8839,17.7044 A0.0743,0.0743 0 0 1 5.9615,17.6939 C9.8893,19.4872 14.1415,19.4872 18.0229,17.6939 A0.0739,0.0739 0 0 1 18.1014,17.7034 C18.2216,17.8024 18.3474,17.9015 18.4742,17.9958 A0.077,0.077 0 0 1 18.4676,18.1234 A12.2986,12.2986 0 0 1 16.5946,19.0148 A0.0766,0.0766 0 0 0 16.5539,19.1215 C16.9143,19.8195 17.3258,20.4843 17.7789,21.1147 A0.076,0.076 0 0 0 17.8631,21.1433 C19.8241,20.5366 21.8126,19.6214 23.8654,18.1139 A0.077,0.077 0 0 0 23.8967,18.0587 C24.3971,12.8817 23.0585,8.3848 20.3482,4.3983 A0.061,0.061 0 0 0 20.317,4.3697 Z M8.02,15.3312 C6.8375,15.3312 5.8631,14.2455 5.8631,12.9122 C5.8631,11.579 6.8186,10.4933 8.0201,10.4933 C9.2309,10.4933 10.1958,11.5885 10.1769,12.9123 C10.1769,14.2455 9.2214,15.3312 8.02,15.3312 Z M15.9948,15.3312 C14.8123,15.3312 13.8379,14.2455 13.8379,12.9122 C13.8379,11.579 14.7933,10.4933 15.9948,10.4933 C17.2056,10.4933 18.1705,11.5885 18.1516,12.9123 C18.1516,14.2455 17.2056,15.3312 15.9948,15.3312 Z</Geometry>
 
+      <Geometry x:Key="IcoInfo">M12,3 A9,9 0 1 0 12,21 A9,9 0 1 0 12,3 M12,11 L12,16 M12,8 L12,8.01</Geometry>
+
       <!-- ===== أنماط الأيقونات ===== -->
       <Style x:Key="Ico" TargetType="Path">
+        <Setter Property="FlowDirection" Value="LeftToRight"/>
         <Setter Property="Width" Value="24"/>
         <Setter Property="Height" Value="24"/>
         <Setter Property="Stretch" Value="None"/>
@@ -38,6 +44,10 @@
             <ScaleTransform ScaleX="0.8333" ScaleY="0.8333"/>
           </Setter.Value>
         </Setter>
+      </Style>
+      <Style x:Key="IcoArrowStyle" TargetType="Path" BasedOn="{StaticResource Ico}">
+        <Setter Property="FlowDirection" Value="{Binding FlowDirection, RelativeSource={RelativeSource AncestorType=Window}}"/>
+        <Setter Property="Stroke" Value="{DynamicResource MutedBrush}"/>
       </Style>
       <Style x:Key="IcoMuted" TargetType="Path" BasedOn="{StaticResource Ico}">
         <Setter Property="Stroke" Value="{DynamicResource MutedBrush}"/>
@@ -57,13 +67,15 @@
 
       <!-- ===== الأزرار ===== -->
       <Style x:Key="PrimaryButton" TargetType="Button">
+        <Setter Property="MinHeight" Value="36"/>
+        <Setter Property="Padding" Value="18,0"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
         <Setter Property="Foreground" Value="White"/>
         <Setter Property="Cursor" Value="Hand"/>
-        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
         <Setter Property="Template">
           <Setter.Value>
             <ControlTemplate TargetType="Button">
-              <Border x:Name="Bd" Background="{DynamicResource AccentBrush}" CornerRadius="12" Padding="26,0">
+              <Border x:Name="Bd" Background="{DynamicResource AccentBrush}" CornerRadius="10" Padding="{TemplateBinding Padding}">
                 <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
               </Border>
               <ControlTemplate.Triggers>
@@ -81,14 +93,15 @@
       </Style>
 
       <Style x:Key="GhostButton" TargetType="Button">
+        <Setter Property="MinHeight" Value="36"/>
+        <Setter Property="Padding" Value="16,0"/>
         <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
         <Setter Property="Cursor" Value="Hand"/>
-        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
         <Setter Property="Template">
           <Setter.Value>
             <ControlTemplate TargetType="Button">
               <Border x:Name="Bd" Background="Transparent" BorderBrush="{DynamicResource BorderBrush}"
-                      BorderThickness="1" CornerRadius="12" Padding="22,0">
+                      BorderThickness="1" CornerRadius="10" Padding="{TemplateBinding Padding}">
                 <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
               </Border>
               <ControlTemplate.Triggers>
@@ -110,7 +123,6 @@
         <Setter Property="Height" Value="40"/>
         <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
         <Setter Property="Cursor" Value="Hand"/>
-        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
         <Setter Property="Template">
           <Setter.Value>
             <ControlTemplate TargetType="Button">
@@ -132,7 +144,6 @@
         <Setter Property="Height" Value="40"/>
         <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
         <Setter Property="Cursor" Value="Hand"/>
-        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
         <Setter Property="Template">
           <Setter.Value>
             <ControlTemplate TargetType="Button">
@@ -150,15 +161,14 @@
       </Style>
 
       <Style x:Key="FlatButton" TargetType="Button">
-        <Setter Property="Height" Value="46"/>
+        <Setter Property="Height" Value="40"/>
         <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
         <Setter Property="Cursor" Value="Hand"/>
-        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
         <Setter Property="Template">
           <Setter.Value>
             <ControlTemplate TargetType="Button">
               <Border x:Name="Bd" Background="Transparent" CornerRadius="12" Padding="14,0">
-                <ContentPresenter HorizontalAlignment="Left" VerticalAlignment="Center"/>
+                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
               </Border>
               <ControlTemplate.Triggers>
                 <Trigger Property="IsMouseOver" Value="True">
@@ -173,11 +183,10 @@
 
       <!-- ===== أزرار التنقل (الشريط الجانبي) ===== -->
       <Style x:Key="NavRadio" TargetType="RadioButton">
-        <Setter Property="Height" Value="46"/>
+        <Setter Property="Height" Value="40"/>
         <Setter Property="Foreground" Value="{DynamicResource MutedBrush}"/>
         <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="Margin" Value="0,0,0,6"/>
-        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
         <Setter Property="Template">
           <Setter.Value>
             <ControlTemplate TargetType="RadioButton">
@@ -194,9 +203,9 @@
                   <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
                 </Trigger>
                 <Trigger Property="IsChecked" Value="True">
-                  <Setter TargetName="Bd" Property="Background" Value="{DynamicResource CardBrush}"/>
-                  <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource BorderBrush}"/>
-                  <Setter TargetName="Ic" Property="Stroke" Value="{DynamicResource AccentBrush}"/>
+                  <Setter TargetName="Bd" Property="Background" Value="{DynamicResource SelectedBrush}"/>
+                  <Setter TargetName="Ic" Property="Stroke" Value="{DynamicResource AccentTextBrush}"/>
+                  <Setter Property="FontWeight" Value="SemiBold"/>
                   <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
                 </Trigger>
               </ControlTemplate.Triggers>
@@ -211,7 +220,6 @@
         <Setter Property="Height" Value="24"/>
         <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="VerticalAlignment" Value="Center"/>
-        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
         <Setter Property="Template">
           <Setter.Value>
             <ControlTemplate TargetType="CheckBox">
@@ -234,23 +242,23 @@
 
       <!-- ===== حقل الإدخال ===== -->
       <Style x:Key="InputStyle" TargetType="TextBox">
+        <Setter Property="MinHeight" Value="36"/>
         <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
         <Setter Property="CaretBrush" Value="{DynamicResource TextBrush}"/>
         <Setter Property="SelectionBrush" Value="{DynamicResource AccentBrush}"/>
-        <Setter Property="Padding" Value="12,9"/>
-        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+        <Setter Property="Padding" Value="10,7"/>
         <Setter Property="Validation.ErrorTemplate" Value="{x:Null}"/>
         <Setter Property="Template">
           <Setter.Value>
             <ControlTemplate TargetType="TextBox">
               <Border x:Name="Bd" Background="{DynamicResource InputBrush}" BorderBrush="{DynamicResource BorderBrush}"
-                      BorderThickness="1" CornerRadius="10" Padding="{TemplateBinding Padding}">
+                      BorderThickness="1" CornerRadius="9">
                 <ScrollViewer x:Name="PART_ContentHost" VerticalAlignment="Center" Focusable="False"
-                              HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Hidden"/>
+                              HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="{TemplateBinding VerticalScrollBarVisibility}"/>
               </Border>
               <ControlTemplate.Triggers>
                 <Trigger Property="IsKeyboardFocused" Value="True">
-                  <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                  <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentTextBrush}"/>
                 </Trigger>
               </ControlTemplate.Triggers>
             </ControlTemplate>
@@ -352,7 +360,6 @@
         <Setter Property="Foreground" Value="{DynamicResource TextBrush}"/>
         <Setter Property="Height" Value="42"/>
         <Setter Property="Cursor" Value="Hand"/>
-        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
         <Setter Property="ItemContainerStyle" Value="{StaticResource ComboItemStyle}"/>
         <Setter Property="Template">
           <Setter.Value>
@@ -372,7 +379,7 @@
                           <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource BorderHoverBrush}"/>
                         </Trigger>
                         <Trigger Property="IsChecked" Value="True">
-                          <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentBrush}"/>
+                          <Setter TargetName="Bd" Property="BorderBrush" Value="{DynamicResource AccentTextBrush}"/>
                         </Trigger>
                       </ControlTemplate.Triggers>
                     </ControlTemplate>
@@ -384,7 +391,7 @@
                                   ContentTemplate="{TemplateBinding SelectionBoxItemTemplate}"/>
                 <Popup x:Name="PART_Popup" Placement="Bottom" IsOpen="{TemplateBinding IsDropDownOpen}"
                        AllowsTransparency="True" Focusable="False" PopupAnimation="Fade">
-                  <Border MinWidth="{Binding ActualWidth, ElementName=Toggle}" MaxHeight="{TemplateBinding MaxDropDownHeight}"
+                  <Border Width="{Binding ActualWidth, ElementName=Toggle}" MaxHeight="{TemplateBinding MaxDropDownHeight}"
                           Margin="0,4,0,8" Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrush}"
                           BorderThickness="1" CornerRadius="10" Padding="4">
                     <ScrollViewer HorizontalScrollBarVisibility="Disabled">

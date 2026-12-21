@@ -16,6 +16,7 @@ namespace GridLauncher
         {
             editing = existing;
             InitializeComponent();
+            MaxHeight = SystemParameters.WorkArea.Height - 40;
             if (owner != null) Owner = owner;
             FlowDirection = Loc.IsRtl ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
             Title = Loc.T(existing != null ? "edit_app" : "add_app");
@@ -30,6 +31,8 @@ namespace GridLauncher
                 ProcBox.Text = existing.Proc;
                 AdminSw.IsChecked = existing.Admin;
                 MinSw.IsChecked = existing.Minimized;
+                RelatedBox.Text = existing.RelatedProcesses;
+                CloseChildrenSw.IsChecked = existing.CloseChildren;
             }
             else
             {
@@ -42,6 +45,7 @@ namespace GridLauncher
         {
             var dlg = new Microsoft.Win32.OpenFileDialog
             {
+                DereferenceLinks = false,
                 Filter = "Programs|*.exe;*.lnk;*.url;*.bat;*.cmd|All files|*.*",
             };
             if (dlg.ShowDialog(this) == true)
@@ -65,6 +69,26 @@ namespace GridLauncher
         void Digits_PreviewTextInput(object sender, TextCompositionEventArgs e)
         {
             e.Handled = !e.Text.All(char.IsDigit);
+        }
+
+        void PickRunning_Click(object sender, RoutedEventArgs e)
+        {
+            var picker = new RelatedProcessPicker(this);
+            if (picker.ShowDialog() == true)
+                AppendRelated(picker.SelectedTargets);
+        }
+
+        void PickRelatedFile_Click(object sender, RoutedEventArgs e)
+        {
+            var dialog = new Microsoft.Win32.OpenFileDialog { Filter = "EXE|*.exe", Multiselect = true };
+            if (dialog.ShowDialog(this) == true)
+                AppendRelated(dialog.FileNames);
+        }
+
+        void AppendRelated(System.Collections.Generic.IEnumerable<string> targets)
+        {
+            RelatedBox.Text = string.Join(Environment.NewLine,
+                ProcessClosing.TargetLines(RelatedBox.Text).Concat(targets).Distinct(StringComparer.OrdinalIgnoreCase));
         }
 
         void Save_Click(object sender, RoutedEventArgs e)
@@ -96,6 +120,9 @@ namespace GridLauncher
                 Admin = AdminSw.IsChecked == true,
                 Minimized = MinSw.IsChecked == true,
                 Proc = proc,
+                RelatedProcesses = string.Join(Environment.NewLine, ProcessClosing.TargetLines(RelatedBox.Text)
+                    .Distinct(StringComparer.OrdinalIgnoreCase)),
+                CloseChildren = CloseChildrenSw.IsChecked == true,
             };
             DialogResult = true;
         }

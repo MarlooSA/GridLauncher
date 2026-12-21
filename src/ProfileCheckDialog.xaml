@@ -1,0 +1,49 @@
+<Window x:Class="GridLauncher.ProfileCheckDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:GridLauncher"
+        Title="{Binding [check_profile], Source={x:Static local:Loc.Instance}}"
+        Width="650" SizeToContent="Height" ResizeMode="NoResize"
+        ShowInTaskbar="False" WindowStartupLocation="CenterOwner"
+        Background="{DynamicResource BgBrush}" Foreground="{DynamicResource TextBrush}"
+        FontFamily="{DynamicResource UiFont}" FontSize="{DynamicResource UiFontSize}">
+  <DockPanel Margin="22,18,22,20">
+    <TextBlock x:Name="ProfileName" DockPanel.Dock="Top" TextTrimming="CharacterEllipsis"
+               FontSize="{DynamicResource H2Size}" FontWeight="SemiBold"/>
+    <TextBlock x:Name="Hint" DockPanel.Dock="Top" TextWrapping="Wrap" Margin="0,5,0,14"
+               Foreground="{DynamicResource MutedBrush}"/>
+    <WrapPanel DockPanel.Dock="Bottom" HorizontalAlignment="Right" Margin="0,8,0,0">
+      <Button x:Name="RetryBtn" Style="{StaticResource GhostButton}" Click="Recheck_Click"
+              Content="{Binding [check_again], Source={x:Static local:Loc.Instance}}" Height="38" Margin="0,0,8,0"/>
+      <Button x:Name="ContinueBtn" Style="{StaticResource PrimaryButton}" Click="Continue_Click"
+              Height="38" Margin="0,0,8,0"/>
+      <Button Style="{StaticResource GhostButton}" IsCancel="True" Height="38"
+              Content="{Binding [activity_done], Source={x:Static local:Loc.Instance}}"/>
+    </WrapPanel>
+    <ScrollViewer x:Name="ListScroll" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+      <ItemsControl x:Name="Issues">
+        <ItemsControl.ItemTemplate>
+          <DataTemplate>
+            <Border Background="{DynamicResource CardBrush}" BorderBrush="{DynamicResource BorderBrush}"
+                    BorderThickness="1" CornerRadius="12" Margin="0,0,0,8" Padding="14,12">
+              <StackPanel>
+                <DockPanel Margin="0,0,0,8">
+                  <TextBlock Text="{Binding Reason}" DockPanel.Dock="Right" Foreground="{DynamicResource MutedBrush}"
+                             FontSize="{DynamicResource SmallFontSize}" VerticalAlignment="Center" Margin="12,0,0,0"/>
+                  <TextBlock Text="{Binding Name}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}"/>
+                </DockPanel>
+                <DockPanel>
+                  <Button Style="{StaticResource GhostButton}" DockPanel.Dock="Right" Margin="8,0,0,0" Click="Browse_Click"
+                          Content="{Binding [browse], Source={x:Static local:Loc.Instance}}"/>
+                  <TextBox Style="{StaticResource InputStyle}" FlowDirection="LeftToRight" Padding="10,7"
+                           AutomationProperties.Name="{Binding Name}" ToolTip="{Binding [path], Source={x:Static local:Loc.Instance}}"
+                           Text="{Binding Draft, UpdateSourceTrigger=PropertyChanged}" TextChanged="Draft_Changed"/>
+                </DockPanel>
+              </StackPanel>
+            </Border>
+          </DataTemplate>
+        </ItemsControl.ItemTemplate>
+      </ItemsControl>
+    </ScrollViewer>
+  </DockPanel>
+</Window>

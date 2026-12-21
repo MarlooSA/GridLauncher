@@ -10,7 +10,7 @@
     <AssemblyName>GridLauncher</AssemblyName>
     <RootNamespace>GridLauncher</RootNamespace>
     <Product>Grid Launcher</Product>
-    <Version>1.1.3</Version>
+    <Version>2.0</Version>
     <ApplicationIcon>Assets\icon.ico</ApplicationIcon>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
     <DebugType>none</DebugType>
@@ -20,15 +20,13 @@
     <SelfContained>true</SelfContained>
     <PublishSingleFile>true</PublishSingleFile>
     <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
-    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <!-- Keep assemblies memory-mapped on startup. Set to true for a smaller download. -->
+    <EnableCompressionInSingleFile>false</EnableCompressionInSingleFile>
   </PropertyGroup>
 
   <ItemGroup>
     <Resource Include="Assets\logo.png" />
-    <Resource Include="Assets\app-logo.png" />
     <Resource Include="Assets\icon.ico" />
-    <Resource Include="Fonts\*.ttf" />
-    <Resource Include="Fonts\*.otf" />
   </ItemGroup>
 
 </Project>

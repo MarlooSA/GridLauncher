@@ -3,7 +3,8 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
 using System.IO;
-using System.Text.RegularExpressions;
+using System.Reflection;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 using System.Windows;
@@ -17,9 +18,12 @@ namespace GridLauncher
     // ───────────── العمليات: تشغيل / فحص / إغلاق ─────────────
     public static class ProcessUtil
     {
-        static readonly Regex UrlRe = new Regex(@"^[a-zA-Z][a-zA-Z0-9+.\-]*://", RegexOptions.Compiled);
-
-        public static bool IsUrl(string s) { return !string.IsNullOrEmpty(s) && UrlRe.IsMatch(s); }
+        public static bool IsUrl(string s)
+        {
+            if (string.IsNullOrEmpty(s)) return false;
+            int separator = s.IndexOf("://", StringComparison.Ordinal);
+            return separator > 0 && Uri.CheckSchemeName(s[..separator]);
+        }
 
         /// <summary>اسم العملية بدون الامتداد (AssettoCorsa.exe → AssettoCorsa).</summary>
         public static string NameKey(string proc)
@@ -32,17 +36,18 @@ namespace GridLauncher
         public static HashSet<string> RunningNames()
         {
             var set = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-            foreach (var p in Process.GetProcesses())
-            {
-                try { set.Add(p.ProcessName); } catch { } finally { p.Dispose(); }
-            }
+            foreach (var file in LaunchProcesses.ExecutableNames())
+                set.Add(NameKey(file));
             return set;
         }
 
         public static bool IsRunning(string proc)
         {
             var key = NameKey(proc);
-            return key.Length > 0 && RunningNames().Contains(key);
+            if (key.Length == 0) return false;
+            var matches = Process.GetProcessesByName(key);
+            foreach (var process in matches) process.Dispose();
+            return matches.Length > 0;
         }
 
         public static (bool Started, Task<bool> WindowReady) Launch(AppItem a, CancellationToken cancel = default)
@@ -96,6 +101,14 @@ namespace GridLauncher
                     if (ids.Count > 0) seenProcess = true;
                     else if (seenProcess && confirmed.Count > 0) return allMinimized;
 
+                    // Keep watching for launchers that replace their splash screen,
+                    // but back off when settled or waiting for a slow bootstrapper.
+                    int interval = timer.ElapsedMilliseconds < 4000 ? 250 : allMinimized ? 750 : 500;
+                    if (ids.Count == 0)
+                    {
+                        await Task.Delay(interval).ConfigureAwait(false);
+                        continue;
+                    }
                     var windows = Native.AppWindows(ids);
                     if (windows.Count > 0) allMinimized = true;
                     foreach (var window in windows)
@@ -111,55 +124,42 @@ namespace GridLauncher
                             Native.GetForegroundWindow() == window && Native.LastInputTick() != input)
                             return true; // The user brought this minimized window back.
                         allMinimized = false;
+                        interval = 250;
                         Native.ShowWindowAsync(window, Native.SW_SHOWMINNOACTIVE);
                     }
-                    await Task.Delay(250).ConfigureAwait(false);
+                    await Task.Delay(interval).ConfigureAwait(false);
                 }
                 return confirmed.Count > 0 && allMinimized;
             }
         }
 
-        public static void CloseByNames(IEnumerable<string> names)
+        internal static string ResolveShortcut(string path)
         {
-            var list = new List<string>(names);
-            foreach (var n in list)       // إغلاق لطيف أولًا
-            {
-                foreach (var p in Process.GetProcessesByName(n))
-                {
-                    try { p.CloseMainWindow(); } catch { } finally { p.Dispose(); }
-                }
-            }
-            System.Threading.Thread.Sleep(2500);
-            foreach (var n in list)       // ثم إجباري لما تبقّى
-            {
-                foreach (var p in Process.GetProcessesByName(n))
-                {
-                    try { if (!p.HasExited) p.Kill(true); } catch { } finally { p.Dispose(); }
-                }
-            }
-        }
-
-        static string ResolveShortcut(string path)
-        {
+            object shell = null, link = null;
             try
             {
                 var t = Type.GetTypeFromProgID("WScript.Shell");
                 if (t == null) return "";
-                dynamic shell = Activator.CreateInstance(t);
-                dynamic lnk = shell.CreateShortcut(path);
-                return (string)lnk.TargetPath ?? "";
+                // Avoid loading the C# dynamic binder for two COM calls.
+                shell = Activator.CreateInstance(t);
+                link = t.InvokeMember("CreateShortcut", BindingFlags.InvokeMethod, null, shell, new object[] { path });
+                return link.GetType().InvokeMember("TargetPath", BindingFlags.GetProperty, null, link, null) as string ?? "";
             }
             catch { return ""; }
+            finally
+            {
+                if (link != null) Marshal.ReleaseComObject(link);
+                if (shell != null) Marshal.ReleaseComObject(shell);
+            }
         }
 
         public static string DeriveProc(string path)
         {
-            var low = path.ToLowerInvariant();
-            if (low.EndsWith(".exe")) return Path.GetFileName(path);
-            if (low.EndsWith(".lnk"))
+            if (path.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) return Path.GetFileName(path);
+            if (path.EndsWith(".lnk", StringComparison.OrdinalIgnoreCase))
             {
                 var target = ResolveShortcut(path);
-                if (target.ToLowerInvariant().EndsWith(".exe")) return Path.GetFileName(target);
+                if (target.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) return Path.GetFileName(target);
             }
             return "";
         }
@@ -176,6 +176,16 @@ namespace GridLauncher
     public static class IconHelper
     {
         static readonly string[] Palette = { "#E0382E", "#2D7FF9", "#18A999", "#8B5CF6", "#F59E0B", "#EC4899", "#10B981" };
+        static readonly SemaphoreSlim ExtractionSlots = new SemaphoreSlim(2);
+
+        public static async Task<ImageSource> LoadAsync(string path, string name)
+        {
+            // File.Exists and shell extraction can block on slow drives. Bound
+            // concurrent work when a large profile is opened or scrolled.
+            await ExtractionSlots.WaitAsync().ConfigureAwait(false);
+            try { return await Task.Run(() => Load(path, name)).ConfigureAwait(false); }
+            finally { ExtractionSlots.Release(); }
+        }
 
         public static ImageSource Load(string path, string name)
         {
@@ -200,13 +210,13 @@ namespace GridLauncher
 
         static ImageSource LetterIcon(string name)
         {
-            int sum = 0;
+            uint sum = 0;
             foreach (var ch in (name ?? "?")) sum += ch;
             var color = (Color)ColorConverter.ConvertFromString(Palette[sum % Palette.Length]);
-            var letter = string.IsNullOrWhiteSpace(name) ? "?" : name.Trim().Substring(0, 1).ToUpperInvariant();
+            var letter = string.IsNullOrWhiteSpace(name) ? "?" : StringInfo.GetNextTextElement(name.Trim()).ToUpperInvariant();
 
-            var dv = new DrawingVisual();
-            using (var dc = dv.RenderOpen())
+            var drawing = new DrawingGroup();
+            using (var dc = drawing.Open())
             {
                 dc.DrawRoundedRectangle(new SolidColorBrush(color), null, new Rect(0, 0, 64, 64), 15, 15);
                 var ft = new FormattedText(letter, CultureInfo.InvariantCulture, FlowDirection.LeftToRight,
@@ -214,10 +224,9 @@ namespace GridLauncher
                     32, Brushes.White, 1.0);
                 dc.DrawText(ft, new Point((64 - ft.Width) / 2, (64 - ft.Height) / 2));
             }
-            var bmp = new RenderTargetBitmap(64, 64, 96, 96, PixelFormats.Pbgra32);
-            bmp.Render(dv);
-            bmp.Freeze();
-            return bmp;
+            var image = new DrawingImage(drawing);
+            image.Freeze();
+            return image;
         }
     }
 
@@ -280,6 +289,7 @@ namespace GridLauncher
     {
         readonly IntPtr _hwnd;
         readonly HwndSource _src;
+        readonly Dictionary<int, (uint Modifiers, uint Key)> registered = new Dictionary<int, (uint, uint)>();
         public event Action<int> Pressed;
 
         public HotkeyManager(Window w)
@@ -303,16 +313,19 @@ namespace GridLauncher
         /// <summary>يرجع false إذا الاختصار مستخدم في برنامج آخر.</summary>
         public bool Register(int id, string hotkey)
         {
-            Native.UnregisterHotKey(_hwnd, id);
+            if (registered.Remove(id)) Native.UnregisterHotKey(_hwnd, id);
+            if (string.IsNullOrWhiteSpace(hotkey)) return true;
             uint mods, vk;
-            if (!HotkeyUtil.TryParse(hotkey, out mods, out vk)) return true;
-            return Native.RegisterHotKey(_hwnd, id, mods | HotkeyUtil.MOD_NOREPEAT, vk);
+            if (!HotkeyUtil.TryParse(hotkey, out mods, out vk) || registered.ContainsValue((mods, vk)) ||
+                !Native.RegisterHotKey(_hwnd, id, mods | HotkeyUtil.MOD_NOREPEAT, vk)) return false;
+            registered.Add(id, (mods, vk));
+            return true;
         }
 
         public void UnregisterAll()
         {
-            Native.UnregisterHotKey(_hwnd, 1);
-            Native.UnregisterHotKey(_hwnd, 2);
+            foreach (int id in registered.Keys) Native.UnregisterHotKey(_hwnd, id);
+            registered.Clear();
         }
 
         public void Dispose()

@@ -1,0 +1,56 @@
+<Window x:Class="GridLauncher.ThemeEditor"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:GridLauncher"
+        Width="448" SizeToContent="Height" ResizeMode="NoResize" ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner" Background="{DynamicResource BgBrush}"
+        Foreground="{DynamicResource TextBrush}" FontFamily="{DynamicResource UiFont}" FontSize="{DynamicResource UiFontSize}">
+  <StackPanel Margin="24,20">
+    <TextBlock x:Name="NameLabel" Text="{Binding [theme_name], Source={x:Static local:Loc.Instance}}" Margin="0,0,0,7"/>
+    <TextBox x:Name="NameBox" MaxLength="40" Style="{StaticResource InputStyle}" AutomationProperties.LabeledBy="{Binding ElementName=NameLabel}"/>
+    <DockPanel Margin="0,20">
+      <CheckBox x:Name="LightSwitch" DockPanel.Dock="Right" Style="{StaticResource ToggleSwitch}"
+                AutomationProperties.LabeledBy="{Binding ElementName=LightLabel}"/>
+      <TextBlock x:Name="LightLabel" Text="{Binding [theme_light], Source={x:Static local:Loc.Instance}}"/>
+    </DockPanel>
+    <TextBlock Text="{Binding [theme_accent], Source={x:Static local:Loc.Instance}}" Margin="0,0,0,10"/>
+    <UniformGrid x:Name="Swatches" Columns="8" Rows="1">
+      <UniformGrid.Resources>
+        <Style TargetType="RadioButton">
+          <Setter Property="Cursor" Value="Hand"/>
+          <Setter Property="Template">
+            <Setter.Value>
+              <ControlTemplate TargetType="RadioButton">
+                <Border x:Name="Ring" Width="42" Height="42" BorderThickness="2" BorderBrush="Transparent"
+                        CornerRadius="21" Padding="3">
+                  <Grid>
+                    <Ellipse Fill="{TemplateBinding Background}"/>
+                    <Path x:Name="Tick" Visibility="Collapsed" Data="M4 12 L9 17 L19 7"
+                          Style="{StaticResource IcoWhite}" HorizontalAlignment="Center"/>
+                  </Grid>
+                </Border>
+                <ControlTemplate.Triggers>
+                  <Trigger Property="IsMouseOver" Value="True">
+                    <Setter TargetName="Ring" Property="BorderBrush" Value="{DynamicResource BorderHoverBrush}"/>
+                  </Trigger>
+                  <Trigger Property="IsChecked" Value="True">
+                    <Setter TargetName="Ring" Property="BorderBrush" Value="{DynamicResource TextBrush}"/>
+                    <Setter TargetName="Tick" Property="Visibility" Value="Visible"/>
+                  </Trigger>
+                </ControlTemplate.Triggers>
+              </ControlTemplate>
+            </Setter.Value>
+          </Setter>
+        </Style>
+      </UniformGrid.Resources>
+    </UniformGrid>
+    <TextBlock x:Name="ErrorText" Foreground="{DynamicResource AccentTextBrush}" MinHeight="20" Margin="0,12,0,6"/>
+    <Grid>
+      <Grid.ColumnDefinitions><ColumnDefinition/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+      <Button Height="40" IsDefault="True" Style="{StaticResource PrimaryButton}" Click="Save_Click"
+              Content="{Binding [save], Source={x:Static local:Loc.Instance}}"/>
+      <Button Grid.Column="1" Height="40" Style="{StaticResource GhostButton}" IsCancel="True"
+              Content="{Binding [cancel], Source={x:Static local:Loc.Instance}}" Margin="8,0,0,0"/>
+    </Grid>
+  </StackPanel>
+</Window>

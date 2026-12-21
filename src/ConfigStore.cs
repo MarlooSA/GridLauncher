@@ -9,9 +9,9 @@ namespace GridLauncher
 {
     public static class ConfigStore
     {
-        static readonly string Dir = Path.Combine(
+        internal static readonly string DataDirectory = Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "GridLauncher");
-        static string FilePath => Path.Combine(Dir, "config.json");
+        static string FilePath => Path.Combine(DataDirectory, "config.json");
 
         static readonly JsonSerializerOptions Opts = new JsonSerializerOptions
         {
@@ -45,7 +45,6 @@ namespace GridLauncher
 
         static Config Normalize(Config c)
         {
-            if (c.Theme != "light") c.Theme = "dark";
             if (c.Lang != "en") c.Lang = "ar";
             if (c.Settings == null) c.Settings = new Settings();
             if (c.Settings.AfterFinish != "minimize" && c.Settings.AfterFinish != "close") c.Settings.AfterFinish = "none";
@@ -55,6 +54,9 @@ namespace GridLauncher
                 if (c.Profiles[i] == null || string.IsNullOrWhiteSpace(c.Profiles[i].Name)) { c.Profiles.RemoveAt(i); continue; }
                 if (c.Profiles[i].Apps == null)
                     c.Profiles[i].Apps = new System.Collections.ObjectModel.ObservableCollection<AppItem>();
+                var apps = c.Profiles[i].Apps;
+                for (int j = apps.Count - 1; j >= 0; --j)
+                    if (apps[j] == null) apps.RemoveAt(j);
             }
             if (c.Version < 1)
             {
@@ -68,6 +70,7 @@ namespace GridLauncher
                 c.Profiles.Add(new Profile { Name = "Default" });
             }
             if (!c.Profiles.Any(p => p.Name == c.ActiveProfile)) c.ActiveProfile = c.Profiles[0].Name;
+            Theme.Normalize(c);
             return c;
         }
 
@@ -75,7 +78,7 @@ namespace GridLauncher
         {
             try
             {
-                Directory.CreateDirectory(Dir);
+                Directory.CreateDirectory(DataDirectory);
                 var tmp = FilePath + ".tmp";
                 File.WriteAllText(tmp, JsonSerializer.Serialize(c, Opts), new UTF8Encoding(false));
                 File.Move(tmp, FilePath, true);

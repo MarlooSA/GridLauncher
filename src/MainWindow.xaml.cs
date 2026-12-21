@@ -22,19 +22,24 @@ namespace GridLauncher
         const string DiscordUser = "v.nn";
 
         readonly Config cfg;
+        readonly ActivityLog activity = new ActivityLog(ConfigStore.DataDirectory);
         Profile active;
         NotifyCollectionChangedEventHandler appsChanged;
         HotkeyManager hotkeys;
+        TextBox shortcutCapture;
+        ProfileNotice profileNotice;
+        const int RunHotkey = 1, CloseHotkey = 2, NextProfileHotkey = 3, PreviousProfileHotkey = 4, FirstProfileHotkey = 5;
 
         System.Windows.Forms.NotifyIcon tray;
         System.Windows.Forms.ToolStripMenuItem miShow, miRun, miClose, miQuit;
 
-        readonly DispatcherTimer statusTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(2500) };
+        readonly DispatcherTimer statusTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(4) };
         readonly DispatcherTimer saveTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(500) };
         readonly DispatcherTimer progressHideTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(3500) };
 
         CancellationTokenSource runCts;
-        bool running, quitting, trayHinted, loadingUi;
+        Task runFinished = Task.CompletedTask;
+        bool running, closingApps, quitting, trayHinted, loadingUi;
 
         public bool StartMinimized => cfg.Settings.StartMinimized;
 
@@ -42,17 +47,27 @@ namespace GridLauncher
         {
             cfg = ConfigStore.Load();
             Loc.SetLang(cfg.Lang);
-            Theme.ApplyFonts(cfg.Lang);
-            Theme.Apply(cfg.Theme);
+            Theme.ApplyFonts();
+            var initialProfile = cfg.Profiles.First(p => p.Name == cfg.ActiveProfile);
+            Theme.Apply(Theme.Selected(cfg, initialProfile));
 
             InitializeComponent();
+            var workArea = SystemParameters.WorkArea;
+            Width = Math.Min(Width, workArea.Width);
+            Height = Math.Min(Height, workArea.Height);
+            // Use the largest frame of the bundled Windows icon for both in-app logos.
+            BrandImage.Source = (Icon as System.Windows.Media.Imaging.BitmapFrame)?.Decoder?.Frames
+                .OrderByDescending(f => f.PixelWidth).FirstOrDefault() ?? Icon;
+            AboutVersion.Text = App.DisplayVersion;
             FlowDirection = Loc.IsRtl ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
             SourceInitialized += (s, e) => ApplyTitleBar();
 
             Observable.Persisted += RequestSave;
             saveTimer.Tick += (s, e) => { saveTimer.Stop(); ConfigStore.Save(cfg); };
             statusTimer.Tick += StatusTick;
-            statusTimer.Start();
+            IsVisibleChanged += (s, e) => UpdateMonitoring();
+            StateChanged += (s, e) => UpdateMonitoring();
+            AppsPage.IsVisibleChanged += (s, e) => UpdateMonitoring();
             progressHideTimer.Tick += (s, e) =>
             {
                 progressHideTimer.Stop();
@@ -61,14 +76,16 @@ namespace GridLauncher
 
             Deactivated += (s, e) => EndHotkeyCapture();
             ProfileCombo.ItemsSource = cfg.Profiles;
-            ProfileCombo.SelectedItem = cfg.Profiles.FirstOrDefault(p => p.Name == cfg.ActiveProfile) ?? cfg.Profiles[0];
+            ProfileCombo.SelectedItem = initialProfile;
+            ProfileShortcuts.ItemsSource = cfg.Profiles;
+            cfg.Profiles.CollectionChanged += (s, e) => ApplyHotkeys();
 
             LoadSettingsUi();
-            BuildTray();
+            if (cfg.Settings.TrayOnClose) BuildTray();
 
             hotkeys = new HotkeyManager(this);
             hotkeys.Pressed += OnHotkey;
-            ApplyHotkeys(false);
+            ApplyHotkeys();
 
             UpdateThemeIcon();
             UpdateRunButton();
@@ -78,6 +95,7 @@ namespace GridLauncher
         // ───────────────────────── عام ─────────────────────────
         void RequestSave()
         {
+            if (quitting) return;
             saveTimer.Stop();
             saveTimer.Start();
         }
@@ -108,18 +126,16 @@ namespace GridLauncher
 
         void Theme_Click(object sender, RoutedEventArgs e)
         {
-            cfg.Theme = Theme.IsDark ? "light" : "dark";
-            Theme.Apply(cfg.Theme);
-            UpdateThemeIcon();
-            ApplyTitleBar();
-            RequestSave();
+            var selection = Theme.Selected(cfg, active);
+            if (selection.Id == "dark" || selection.Id == "light")
+                SelectTheme(selection.IsLight ? "dark" : "light", null);
+            else SelectTheme(selection.Id, !selection.IsLight);
         }
 
         void Lang_Click(object sender, RoutedEventArgs e)
         {
             cfg.Lang = Loc.Lang == "ar" ? "en" : "ar";
             Loc.SetLang(cfg.Lang);
-            Theme.ApplyFonts(cfg.Lang);
             FlowDirection = Loc.IsRtl ? FlowDirection.RightToLeft : FlowDirection.LeftToRight;
             foreach (var p in cfg.Profiles)
                 foreach (var a in p.Apps) a.NotifyLang();
@@ -128,14 +144,19 @@ namespace GridLauncher
             UpdateThemeIcon();
             UpdateTrayLabels();
             RefreshAfterCombo();
+            RefreshUpdateStatus();
+            RefreshThemes();
             RequestSave();
         }
 
         void Nav_Click(object sender, RoutedEventArgs e)
         {
-            bool apps = NavApps.IsChecked == true;
-            AppsPage.Visibility = apps ? Visibility.Visible : Visibility.Collapsed;
-            SettingsPage.Visibility = apps ? Visibility.Collapsed : Visibility.Visible;
+            EndHotkeyCapture();
+            AppsPage.Visibility = NavApps.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+            ThemesPage.Visibility = NavThemes.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+            RefreshThemes();
+            SettingsPage.Visibility = NavSettings.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+            AboutPage.Visibility = NavAbout.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         }
 
         void ServerInvite_Click(object sender, RoutedEventArgs e)
@@ -162,16 +183,23 @@ namespace GridLauncher
 
         void SwitchProfile(Profile p)
         {
+            bool changed = active != null;
+            if (changed)
+            {
+                active.IsActive = false;
+                activity.Record("activity_profile", p.Name);
+            }
+            p.IsActive = true;
             if (active != null && appsChanged != null) active.Apps.CollectionChanged -= appsChanged;
             active = p;
             cfg.ActiveProfile = p.Name;
-            appsChanged = (s, e) => { RefreshEmpty(); RequestSave(); };
+            appsChanged = (s, e) => { RefreshEmpty(); UpdateMonitoring(); RequestSave(); };
             p.Apps.CollectionChanged += appsChanged;
             AppsList.ItemsSource = p.Apps;
             ProfileTitle.Text = p.Name;
             RefreshEmpty();
-            RequestSave();
-            StatusTick(null, EventArgs.Empty);
+            if (changed) ApplyCurrentTheme();
+            UpdateMonitoring();
         }
 
         void RefreshEmpty()
@@ -179,7 +207,13 @@ namespace GridLauncher
             int n = active == null ? 0 : active.Apps.Count;
             EmptyState.Visibility = n == 0 ? Visibility.Visible : Visibility.Collapsed;
             AppsList.Visibility = n == 0 ? Visibility.Collapsed : Visibility.Visible;
-            CountText.Text = n == 0 ? "" : Loc.T("n_apps", n);
+            CountText.Text = n == 0 ? "" : Loc.T("n_apps", active.Apps.Count(a => a.Enabled), n);
+            CheckProfileBtn.Visibility = n == 0 ? Visibility.Collapsed : Visibility.Visible;
+        }
+
+        void AppEnabled_Click(object sender, RoutedEventArgs e)
+        {
+            RefreshEmpty();
         }
 
         void AddProfile_Click(object sender, RoutedEventArgs e)
@@ -208,8 +242,9 @@ namespace GridLauncher
         // ───────────────────────── إضافة / تعديل / حذف تطبيق ─────────────────────────
         void AddApp_Click(object sender, RoutedEventArgs e)
         {
+            var profile = active;
             var dlg = new AppDialog(null, this);
-            if (dlg.ShowDialog() == true && dlg.Result != null) active.Apps.Add(dlg.Result);
+            if (dlg.ShowDialog() == true && dlg.Result != null) profile.Apps.Add(dlg.Result);
         }
 
         void EditApp_Click(object sender, RoutedEventArgs e)
@@ -226,15 +261,20 @@ namespace GridLauncher
                 app.Admin = r.Admin;
                 app.Minimized = r.Minimized;
                 app.Proc = r.Proc;
+                app.RelatedProcesses = r.RelatedProcesses;
+                app.CloseChildren = r.CloseChildren;
+                if (string.IsNullOrWhiteSpace(app.Proc)) app.IsRunning = false;
+                UpdateMonitoring();
             }
         }
 
         void DeleteApp_Click(object sender, RoutedEventArgs e)
         {
+            var profile = active;
             var app = ((FrameworkElement)sender).DataContext as AppItem;
             if (app == null) return;
             if (PromptDialog.Confirm(this, Loc.T("confirm_del_app", app.Name), Loc.T("delete")))
-                active.Apps.Remove(app);
+                profile.Apps.Remove(app);
         }
 
         void Digits_PreviewTextInput(object sender, TextCompositionEventArgs e)
@@ -282,70 +322,43 @@ namespace GridLauncher
             Toast(Loc.T("drop_result", added, paths.Length - added));
         }
 
-        void Grip_PreviewMouseMove(object sender, MouseEventArgs e)
+        bool checkingStatus;
+
+        void UpdateMonitoring()
         {
-            var fe = sender as FrameworkElement;
-            if (e.LeftButton == MouseButtonState.Pressed && fe != null && fe.DataContext is AppItem)
+            bool needed = !quitting && IsVisible && WindowState != WindowState.Minimized &&
+                AppsPage.IsVisible && active != null && active.Apps.Any(a => !string.IsNullOrWhiteSpace(a.Proc));
+            if (!needed)
             {
-                DragDrop.DoDragDrop(fe, new DataObject(typeof(AppItem), fe.DataContext), DragDropEffects.Move);
+                statusTimer.Stop();
+                return;
             }
+            statusTimer.Start();
+            StatusTick(null, EventArgs.Empty);
         }
 
-        void Row_DragEnter(object sender, DragEventArgs e)
-        {
-            var item = sender as ListBoxItem;
-            if (item != null && item.DataContext is AppItem && e.Data.GetDataPresent(typeof(AppItem)))
-                ((AppItem)item.DataContext).DropHint = true;
-            e.Effects = DragDropEffects.Move;
-            e.Handled = true;
-        }
-
-        void Row_DragOver(object sender, DragEventArgs e)
-        {
-            e.Effects = e.Data.GetDataPresent(typeof(AppItem)) ? DragDropEffects.Move : DragDropEffects.None;
-            e.Handled = true;
-        }
-
-        void Row_DragLeave(object sender, DragEventArgs e)
-        {
-            var item = sender as ListBoxItem;
-            if (item != null && item.DataContext is AppItem) ((AppItem)item.DataContext).DropHint = false;
-        }
-
-        void Row_Drop(object sender, DragEventArgs e)
-        {
-            var item = sender as ListBoxItem;
-            var target = item == null ? null : item.DataContext as AppItem;
-            if (target != null) target.DropHint = false;
-            var dragged = e.Data.GetData(typeof(AppItem)) as AppItem;
-            if (dragged != null && target != null && active != null)
-            {
-                int from = active.Apps.IndexOf(dragged);
-                int to = active.Apps.IndexOf(target);
-                if (from >= 0 && to >= 0 && from != to) active.Apps.Move(from, to);
-            }
-            e.Handled = true;
-        }
-
-        // ───────────────────────── حالة البرامج (النقطة الخضراء) ─────────────────────────
         async void StatusTick(object sender, EventArgs e)
         {
+            if (checkingStatus || !statusTimer.IsEnabled) return;
+            checkingStatus = true;
             try
             {
-                if (active == null || !IsVisible || WindowState == WindowState.Minimized) return;
-                var names = await Task.Run(() => ProcessUtil.RunningNames());
-                foreach (var a in active.Apps.ToList())
+                var names = await Task.Run(ProcessUtil.RunningNames);
+                if (!statusTimer.IsEnabled) return;
+                foreach (var a in active.Apps)
                 {
                     var key = ProcessUtil.NameKey(a.Proc);
                     a.IsRunning = key.Length > 0 && names.Contains(key);
                 }
             }
-            catch { }
+            catch (System.ComponentModel.Win32Exception) { /* Retry on the next visible refresh. */ }
+            finally { checkingStatus = false; }
         }
 
         // ───────────────────────── تشغيل الكل ─────────────────────────
         void UpdateRunButton()
         {
+            CheckProfileBtn.IsEnabled = !running && !closingApps && !checkingProfile;
             RunText.Text = Loc.T(running ? "stop" : "run_all");
             RunIcon.Data = (Geometry)FindResource(running ? "IcoStop" : "IcoPlay");
         }
@@ -354,15 +367,20 @@ namespace GridLauncher
 
         async Task ToggleRunAsync()
         {
+            if (quitting || checkingProfile || closingApps || active == null || OwnedWindows.Count != 0) return;
             if (running)
             {
                 if (runCts != null) runCts.Cancel();
                 return;
             }
-            var apps = active.Apps.Where(a => a.Enabled).Select(a => a.Clone()).ToList();
-            if (apps.Count == 0) { Toast(Loc.T("no_enabled")); return; }
+            string profile = active.Name;
+            var apps = await CheckProfileAsync(active);
+            if (apps == null || quitting) return;
+            activity.Record("activity_run_started", profile, apps.Count);
 
             running = true;
+            var completion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            runFinished = completion.Task;
             runCts = new CancellationTokenSource();
             var ct = runCts.Token;
             UpdateRunButton();
@@ -372,6 +390,8 @@ namespace GridLauncher
             ProgressTitle.Text = "";
             ProgressSub.Text = "";
             bool completed = true;
+            int failures = 0;
+            string endEvent = "activity_run_done";
             var windowTasks = new List<Task>();
 
             try
@@ -384,16 +404,24 @@ namespace GridLauncher
                     if (!string.IsNullOrWhiteSpace(a.Proc) && await Task.Run(() => ProcessUtil.IsRunning(a.Proc), ct))
                     {
                         ProgressTitle.Text = Loc.T("skipped", a.Name);      // يعمل مسبقًا: نتخطاه بدون انتظار
+                        activity.Record("activity_launch_skipped", profile, a.Name);
                         continue;
                     }
+                    ct.ThrowIfCancellationRequested();
 
                     ProgressTitle.Text = Loc.T("launching", a.Name);
                     ProgressSub.Text = "";
                     RunBar.Value = i * 1000.0 / apps.Count;
                     var result = await Task.Run(() => ProcessUtil.Launch(a, ct));
-                    if (!result.Started) Toast(Loc.T("launch_failed", a.Name));
-                    if (result.Started && a.Minimized)
-                        windowTasks.Add(ReportMinimizeAsync(a.Name, result.WindowReady, ct));
+                    activity.Record(result.Started ? "activity_launch" : "activity_launch_failed", profile, a.Name);
+                    if (!result.Started)
+                    {
+                        failures++;
+                        Toast(Loc.T("launch_failed", a.Name));
+                        continue;
+                    }
+                    if (a.Minimized)
+                        windowTasks.Add(ReportMinimizeAsync(profile, a.Name, result.WindowReady, ct));
 
                     if (i < apps.Count - 1 && a.Wait > 0)
                     {
@@ -402,37 +430,49 @@ namespace GridLauncher
                         {
                             double left = (end - DateTime.UtcNow).TotalSeconds;
                             if (left <= 0) break;
-                            ProgressSub.Text = Loc.T("next_in", (int)Math.Ceiling(left));
-                            RunBar.Value = (i + 1 - left / a.Wait) * 1000.0 / apps.Count;
-                            await Task.Delay(100, ct);
+                            bool visible = AppsPage.IsVisible && WindowState != WindowState.Minimized;
+                            if (visible)
+                            {
+                                ProgressSub.Text = Loc.T("next_in", (int)Math.Ceiling(left));
+                                RunBar.Value = (i + 1 - left / a.Wait) * 1000.0 / apps.Count;
+                            }
+                            await Task.Delay(Math.Clamp((int)(left * 1000), 1, visible ? 150 : 1000), ct);
                         }
                         ProgressSub.Text = "";
                     }
                 }
                 if (cfg.Settings.AfterFinish == "close")
                     await Task.WhenAll(windowTasks).WaitAsync(ct);
+                ct.ThrowIfCancellationRequested();
             }
-            catch (OperationCanceledException) { completed = false; }
-            catch (Exception) { completed = false; }
+            catch (OperationCanceledException) { completed = false; endEvent = "activity_run_stopped"; }
+            catch (Exception) { completed = false; endEvent = "activity_run_error"; }
             finally
             {
                 running = false;
                 if (runCts != null) { runCts.Dispose(); runCts = null; }
+                completion.TrySetResult();
             }
+            activity.Record(endEvent, profile);
 
             ProgressSub.Text = "";
-            ProgressTitle.Text = Loc.T(completed ? "run_done" : "run_stopped");
+            ProgressTitle.Text = !completed ? Loc.T("run_stopped") :
+                failures == 0 ? Loc.T("run_done") : Loc.T("run_with_errors", failures);
             if (completed) RunBar.Value = 1000;
             UpdateRunButton();
             progressHideTimer.Stop();
             progressHideTimer.Start();
-            if (completed) AfterRun();
+            StatusTick(null, EventArgs.Empty);
+            if (completed && failures == 0) AfterRun();
         }
 
-        async Task ReportMinimizeAsync(string name, Task<bool> result, CancellationToken ct)
+        async Task ReportMinimizeAsync(string profile, string name, Task<bool> result, CancellationToken ct)
         {
             if (!await result && !ct.IsCancellationRequested && !quitting)
+            {
+                activity.Record("activity_min_unconfirmed", profile, name);
                 Toast(Loc.T("min_unconfirmed", name));
+            }
         }
 
         void AfterRun()
@@ -455,24 +495,49 @@ namespace GridLauncher
 
         async Task CloseAllAsync()
         {
-            var names = active.Apps.Select(a => ProcessUtil.NameKey(a.Proc))
-                                   .Where(n => n.Length > 0)
-                                   .Distinct(StringComparer.OrdinalIgnoreCase).ToList();
-            if (names.Count == 0) { Toast(Loc.T("no_proc")); return; }
+            if (quitting || checkingProfile || closingApps || active == null || OwnedWindows.Count != 0) return;
+            string profile = active.Name;
+            var apps = active.Apps.Select(a => a.Clone()).ToList();
+            closingApps = true;
+            CheckProfileBtn.IsEnabled = false;
             CloseBtn.IsEnabled = false;
-            try { await Task.Run(() => ProcessUtil.CloseByNames(names)); }
-            catch { }
-            CloseBtn.IsEnabled = true;
-            Toast(Loc.T("closed"));
+            RunBtn.IsEnabled = false;
+            try
+            {
+                runCts?.Cancel();
+                await runFinished;
+                var result = await Task.Run(() => ProcessClosing.CloseAsync(apps));
+                if (result.Configured) activity.Record("activity_close_result", profile, result.Matched, result.Remaining);
+                else activity.Record("activity_close_empty", profile);
+                if (!result.Configured) Toast(Loc.T("no_proc"));
+                else if (result.Remaining > 0) Toast(Loc.T("close_remaining", result.Remaining));
+                else Toast(Loc.T(result.Matched == 0 ? "close_none_running" : "closed"));
+            }
+            catch (Exception)
+            {
+                activity.Record("activity_close_error", profile);
+                Toast(Loc.T("close_failed"));
+            }
+            finally
+            {
+                closingApps = false;
+                CheckProfileBtn.IsEnabled = true;
+                CloseBtn.IsEnabled = true;
+                RunBtn.IsEnabled = true;
+            }
             StatusTick(null, EventArgs.Empty);
         }
 
         // ───────────────────────── الإعدادات ─────────────────────────
+        void ShowActivityLog_Click(object sender, RoutedEventArgs e)
+        {
+            new ActivityLogDialog(this, activity.Render()).ShowDialog();
+        }
+
         void LoadSettingsUi()
         {
             loadingUi = true;
-            HkRun.Text = HotkeyUtil.Format(cfg.Settings.HotkeyRun);
-            HkClose.Text = HotkeyUtil.Format(cfg.Settings.HotkeyClose);
+            RefreshShortcutFields();
             StartMinSw.IsChecked = cfg.Settings.StartMinimized;
             AutoSw.IsChecked = cfg.Settings.Autostart;
             TraySw.IsChecked = cfg.Settings.TrayOnClose;
@@ -506,8 +571,13 @@ namespace GridLauncher
 
         void Autostart_Click(object sender, RoutedEventArgs e)
         {
+            if (!Autostart.Set(AutoSw.IsChecked == true))
+            {
+                AutoSw.IsChecked = cfg.Settings.Autostart;
+                Toast(Loc.T("autostart_error"));
+                return;
+            }
             cfg.Settings.Autostart = AutoSw.IsChecked == true;
-            Autostart.Set(cfg.Settings.Autostart);
             RequestSave();
         }
 
@@ -520,28 +590,37 @@ namespace GridLauncher
         void Tray_Click(object sender, RoutedEventArgs e)
         {
             cfg.Settings.TrayOnClose = TraySw.IsChecked == true;
-            if (tray != null) tray.Visible = cfg.Settings.TrayOnClose;
+            if (cfg.Settings.TrayOnClose)
+            {
+                BuildTray();
+                UpdateTrayLabels();
+            }
+            else DisposeTray();
             RequestSave();
         }
 
         // — اختصارات الكيبورد —
         void EndHotkeyCapture()
         {
-            if (HkRun.IsKeyboardFocusWithin || HkClose.IsKeyboardFocusWithin)
-                Keyboard.Focus(LayoutRoot);
+            if (shortcutCapture == null) return;
+            shortcutCapture = null;
+            FocusManager.SetFocusedElement(this, LayoutRoot);
+            Keyboard.Focus(LayoutRoot);
+            ApplyHotkeys();
         }
 
         void Window_PreviewMouseDown(object sender, MouseButtonEventArgs e)
         {
-            if (!HkRun.IsMouseOver && !HkClose.IsMouseOver) EndHotkeyCapture();
+            if (shortcutCapture != null && !shortcutCapture.IsMouseOver) EndHotkeyCapture();
         }
 
         void Hk_PreviewKeyDown(object sender, KeyEventArgs e)
         {
+            if (!ReferenceEquals(shortcutCapture, sender)) return;
             var key = e.Key == Key.System ? e.SystemKey : e.Key;
             if (key == Key.ImeProcessed) key = e.ImeProcessedKey;
             var mods = Keyboard.Modifiers;
-            if (key == Key.Tab && mods == ModifierKeys.None) return;      // السماح بالتنقل
+            if (key == Key.Tab && (mods == ModifierKeys.None || mods == ModifierKeys.Shift)) return;
             e.Handled = true;
             if (key == Key.LeftCtrl || key == Key.RightCtrl || key == Key.LeftAlt || key == Key.RightAlt ||
                 key == Key.LeftShift || key == Key.RightShift || key == Key.LWin || key == Key.RWin || key == Key.None)
@@ -556,47 +635,118 @@ namespace GridLauncher
             string value;
             if ((key == Key.Back || key == Key.Delete) && mods == ModifierKeys.None) value = "";
             else value = HotkeyUtil.Build(mods, key);
-            SetHotkey(ReferenceEquals(sender, HkRun), value);
+            var field = (TextBox)sender;
+            object target = field.Tag;
+            if (target == null)
+                target = field == HkRun ? RunHotkey : field == HkClose ? CloseHotkey :
+                    field == HkPreviousProfile ? PreviousProfileHotkey : NextProfileHotkey;
+            SetHotkey(target, value);
             EndHotkeyCapture();
         }
 
-        void SetHotkey(bool run, string value)
+        void SetHotkey(object target, string value)
         {
-            if (run) { cfg.Settings.HotkeyRun = value; HkRun.Text = HotkeyUtil.Format(value); }
-            else { cfg.Settings.HotkeyClose = value; HkClose.Text = HotkeyUtil.Format(value); }
+            var profile = target as Profile;
+            if (profile != null && !cfg.Profiles.Contains(profile)) return;
+            int id = profile == null ? Convert.ToInt32(target) : FirstProfileHotkey + cfg.Profiles.IndexOf(profile);
+
+            ApplyHotkeys(id);
+            if (!hotkeys.Register(id, value))
+            {
+                ApplyHotkeys();
+                Toast(Loc.T("hk_busy"));
+                return;
+            }
+
+            if (profile != null) profile.Shortcut = value;
+            else if (id == RunHotkey) cfg.Settings.HotkeyRun = value;
+            else if (id == CloseHotkey) cfg.Settings.HotkeyClose = value;
+            else if (id == PreviousProfileHotkey) cfg.Settings.HotkeyPreviousProfile = value;
+            else cfg.Settings.HotkeyNextProfile = value;
+            RefreshShortcutFields();
             RequestSave();
         }
 
-        void HkRunClear_Click(object sender, RoutedEventArgs e) { SetHotkey(true, ""); ApplyHotkeys(true); }
-        void HkCloseClear_Click(object sender, RoutedEventArgs e) { SetHotkey(false, ""); ApplyHotkeys(true); }
+        void RefreshShortcutFields()
+        {
+            HkRun.Text = HotkeyUtil.Format(cfg.Settings.HotkeyRun);
+            HkClose.Text = HotkeyUtil.Format(cfg.Settings.HotkeyClose);
+            HkNextProfile.Text = HotkeyUtil.Format(cfg.Settings.HotkeyNextProfile);
+            HkPreviousProfile.Text = HotkeyUtil.Format(cfg.Settings.HotkeyPreviousProfile);
+        }
 
-        // أثناء تسجيل اختصار جديد نفكّ الاختصارات حتى لا تبلع الضغطة
-        void Hk_GotFocus(object sender, KeyboardFocusChangedEventArgs e) { if (hotkeys != null) hotkeys.UnregisterAll(); }
-        void Hk_LostFocus(object sender, KeyboardFocusChangedEventArgs e) { ApplyHotkeys(true); }
+        void HkClear_Click(object sender, RoutedEventArgs e)
+        {
+            SetHotkey(((Button)sender).Tag, "");
+        }
 
-        void ApplyHotkeys(bool warn)
+        void Hk_GotFocus(object sender, KeyboardFocusChangedEventArgs e)
+        {
+            shortcutCapture = (TextBox)sender;
+            hotkeys?.UnregisterAll();
+        }
+
+        void Hk_LostFocus(object sender, KeyboardFocusChangedEventArgs e)
+        {
+            if (!ReferenceEquals(shortcutCapture, sender)) return;
+            shortcutCapture = null;
+            ApplyHotkeys();
+        }
+
+        void ApplyHotkeys(int skipId = 0)
         {
             if (hotkeys == null) return;
-            bool a = hotkeys.Register(1, cfg.Settings.HotkeyRun);
-            bool b = hotkeys.Register(2, cfg.Settings.HotkeyClose);
-            if (warn && (!a || !b)) Toast(Loc.T("hk_busy"));
+            hotkeys.UnregisterAll();
+            if (skipId != RunHotkey) hotkeys.Register(RunHotkey, cfg.Settings.HotkeyRun);
+            if (skipId != CloseHotkey) hotkeys.Register(CloseHotkey, cfg.Settings.HotkeyClose);
+            if (skipId != PreviousProfileHotkey) hotkeys.Register(PreviousProfileHotkey, cfg.Settings.HotkeyPreviousProfile);
+            if (skipId != NextProfileHotkey) hotkeys.Register(NextProfileHotkey, cfg.Settings.HotkeyNextProfile);
+            for (int i = 0; i < cfg.Profiles.Count; i++)
+            {
+                int id = FirstProfileHotkey + i;
+                if (id != skipId) hotkeys.Register(id, cfg.Profiles[i].Shortcut);
+            }
         }
 
         void OnHotkey(int id)
         {
+            int profileIndex = id - FirstProfileHotkey;
+            var profile = profileIndex >= 0 && profileIndex < cfg.Profiles.Count ? cfg.Profiles[profileIndex] : null;
             Dispatcher.BeginInvoke(new Action(async () =>
             {
-                if (id == 1) await ToggleRunAsync();
-                else if (id == 2) await CloseAllAsync();
+                if (quitting || checkingProfile || shortcutCapture != null || OwnedWindows.Count != 0) return;
+                if (id == RunHotkey) await ToggleRunAsync();
+                else if (id == CloseHotkey) await CloseAllAsync();
+                else if (id == NextProfileHotkey || id == PreviousProfileHotkey)
+                {
+                    int count = cfg.Profiles.Count;
+                    int delta = id == NextProfileHotkey ? 1 : -1;
+                    if (count != 0) SelectProfileFromShortcut(cfg.Profiles[(cfg.Profiles.IndexOf(active) + count + delta) % count]);
+                }
+                else if (profile != null && cfg.Profiles.Contains(profile))
+                    SelectProfileFromShortcut(profile);
             }));
+        }
+
+        void SelectProfileFromShortcut(Profile profile)
+        {
+            if (draggedApp != null) return;
+            ProfileCombo.SelectedItem = profile;
+            profileNotice ??= new ProfileNotice();
+            profileNotice.ShowProfile(profile.Name);
         }
 
         // ───────────────────────── شريط المهام (System Tray) ─────────────────────────
         void BuildTray()
         {
+            if (tray != null) return;
             tray = new System.Windows.Forms.NotifyIcon { Text = AppName };
-            var sri = Application.GetResourceStream(new Uri("pack://application:,,,/Assets/icon.ico"));
-            if (sri != null) tray.Icon = new System.Drawing.Icon(sri.Stream);
+            var sri = Application.GetResourceStream(new Uri("pack://application:,,,/GridLauncher;component/Assets/icon.ico"));
+            if (sri != null)
+            {
+                using var stream = sri.Stream;
+                tray.Icon = new System.Drawing.Icon(stream, 32, 32);
+            }
 
             miShow = new System.Windows.Forms.ToolStripMenuItem();
             miRun = new System.Windows.Forms.ToolStripMenuItem();
@@ -622,6 +772,17 @@ namespace GridLauncher
             tray.Visible = cfg.Settings.TrayOnClose && tray.Icon != null;
         }
 
+        void DisposeTray()
+        {
+            if (tray == null) return;
+            tray.Visible = false;
+            tray.ContextMenuStrip?.Dispose();
+            tray.Icon?.Dispose();
+            tray.Dispose();
+            tray = null;
+            miShow = miRun = miClose = miQuit = null;
+        }
+
         void UpdateTrayLabels()
         {
             if (miShow == null) return;
@@ -645,10 +806,17 @@ namespace GridLauncher
             quitting = true;
             try { if (runCts != null) runCts.Cancel(); } catch { }
             if (hotkeys != null) hotkeys.Dispose();
-            if (tray != null) { tray.Visible = false; tray.Dispose(); }
+            profileNotice?.Close();
+            DisposeTray();
+            Observable.Persisted -= RequestSave;
+            progressHideTimer.Stop();
+            activity.Flush();
             statusTimer.Stop();
-            saveTimer.Stop();
-            ConfigStore.Save(cfg);
+            if (saveTimer.IsEnabled)
+            {
+                saveTimer.Stop();
+                ConfigStore.Save(cfg);
+            }
             Application.Current.Shutdown();
         }
 

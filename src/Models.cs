@@ -3,6 +3,7 @@ using System.Collections.ObjectModel;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Text.Json.Serialization;
+using System.Threading.Tasks;
 using System.Windows.Media;
 
 namespace GridLauncher
@@ -38,8 +39,9 @@ namespace GridLauncher
     {
         string _name = "", _path = "", _proc = "";
         int _wait = 5;
-        bool _enabled = true, _admin, _minimized, _running, _dropHint;
-        ImageSource _icon;
+        bool _enabled = true, _admin, _minimized, _running, _closeChildren;
+        string _relatedProcesses = "";
+        Task<ImageSource> _icon;
 
         public string Id { get; set; } = Guid.NewGuid().ToString("N");
 
@@ -60,15 +62,32 @@ namespace GridLauncher
         public bool Admin { get { return _admin; } set { Set(ref _admin, value, true); } }
         public bool Minimized { get { return _minimized; } set { Set(ref _minimized, value, true); } }
         public string Proc { get { return _proc; } set { Set(ref _proc, value ?? "", true); } }
+        public string RelatedProcesses { get => _relatedProcesses; set => Set(ref _relatedProcesses, value ?? "", true); }
+        public bool CloseChildren { get => _closeChildren; set => Set(ref _closeChildren, value, true); }
 
         [JsonIgnore] public bool IsRunning { get { return _running; } set { if (Set(ref _running, value)) OnChanged("StatusText"); } }
-        [JsonIgnore] public bool DropHint { get { return _dropHint; } set { Set(ref _dropHint, value); } }
         [JsonIgnore] public string StatusText { get { return Loc.T(_running ? "tip_running" : "tip_stopped"); } }
 
         [JsonIgnore]
         public ImageSource IconSource
         {
-            get { if (_icon == null) _icon = IconHelper.Load(_path, _name); return _icon; }
+            get
+            {
+                if (_icon == null)
+                {
+                    _icon = IconHelper.LoadAsync(_path, _name);
+                    if (!_icon.IsCompletedSuccessfully) _ = NotifyIconReadyAsync(_icon);
+                }
+                return _icon.IsCompletedSuccessfully ? _icon.Result : null;
+            }
+        }
+
+        async Task NotifyIconReadyAsync(Task<ImageSource> request)
+        {
+            try { await request; }
+            catch { return; }
+            // Edits invalidate the cached task. Ignore results for old paths.
+            if (request == _icon) OnChanged(nameof(IconSource));
         }
 
         public void NotifyLang() { OnChanged("StatusText"); }
@@ -79,20 +98,34 @@ namespace GridLauncher
             {
                 Id = Id, _name = _name, _path = _path, _proc = _proc, _wait = _wait,
                 _enabled = _enabled, _admin = _admin, _minimized = _minimized,
+                _relatedProcesses = _relatedProcesses, _closeChildren = _closeChildren,
             };
         }
     }
 
-    public class Profile
+    public class Profile : Observable
     {
+        string _shortcut = "";
+        bool _active;
+        [JsonIgnore] public bool IsActive { get => _active; internal set => Set(ref _active, value); }
+        public string Theme { get; set; }
+        public bool? LightMode { get; set; }
         public string Name { get; set; } = "";
         public ObservableCollection<AppItem> Apps { get; set; } = new ObservableCollection<AppItem>();
+        public string Shortcut
+        {
+            get => _shortcut;
+            set { if (Set(ref _shortcut, value ?? "", true)) OnChanged(nameof(ShortcutDisplay)); }
+        }
+        [JsonIgnore] public string ShortcutDisplay => HotkeyUtil.Format(Shortcut);
     }
 
     public class Settings
     {
         public string HotkeyRun { get; set; } = "";
         public string HotkeyClose { get; set; } = "";
+        public string HotkeyNextProfile { get; set; } = "";
+        public string HotkeyPreviousProfile { get; set; } = "";
         public bool StartMinimized { get; set; }
         public bool Autostart { get; set; }
         public bool TrayOnClose { get; set; }
@@ -102,6 +135,8 @@ namespace GridLauncher
     public class Config
     {
         public string Theme { get; set; } = "dark";
+        public bool? LightMode { get; set; }
+        public System.Collections.Generic.List<ThemePreset> CustomThemes { get; set; } = new();
         public string Lang { get; set; } = "ar";
         public int Version { get; set; }
         public string ActiveProfile { get; set; } = "Default";

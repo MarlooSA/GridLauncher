@@ -28,19 +28,31 @@ namespace GridLauncher
         [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
         static extern bool Process32NextW(SafeFileHandle snapshot, ref Entry entry);
         [DllImport("kernel32.dll")]
-        static extern SafeFileHandle OpenProcess(uint access, bool inherit, int id);
+        internal static extern SafeFileHandle OpenProcess(uint access, bool inherit, int id);
 
-        static List<Entry> Snapshot()
+        internal static Dictionary<int, int> ParentIds()
+        {
+            var parents = new Dictionary<int, int>();
+            foreach (var row in Snapshot()) parents[row.Id] = row.Parent;
+            return parents;
+        }
+
+        // Stream the process list so a status refresh doesn't need Process
+        // objects, thread details or a second copy of the whole snapshot.
+        internal static IEnumerable<string> ExecutableNames()
+        {
+            foreach (var row in Snapshot()) yield return row.Name;
+        }
+
+        static IEnumerable<Entry> Snapshot()
         {
             const uint processSnapshot = 2;
             using var snapshot = CreateToolhelp32Snapshot(processSnapshot, 0);
-            var rows = new List<Entry>();
             var row = new Entry { Size = (uint)Marshal.SizeOf<Entry>() };
             if (!snapshot.IsInvalid && Process32FirstW(snapshot, ref row))
             {
-                do { rows.Add(row); } while (Process32NextW(snapshot, ref row));
+                do { yield return row; } while (Process32NextW(snapshot, ref row));
             }
-            return rows;
         }
 
         readonly HashSet<int> existing = new HashSet<int>();
@@ -57,7 +69,14 @@ namespace GridLauncher
 
         public HashSet<int> Current(int root)
         {
-            var rows = Snapshot();
+            // Only processes started after launch can be part of this tree.
+            bool haveSnapshot = false;
+            var rows = new List<Entry>();
+            foreach (var row in Snapshot())
+            {
+                haveSnapshot = true;
+                if (!existing.Contains(row.Id)) rows.Add(row);
+            }
             var parents = new HashSet<int>(handles.Keys);
             if (root > 0 && !existing.Contains(root)) parents.Add(root);
             var current = new HashSet<int>();
@@ -67,7 +86,7 @@ namespace GridLauncher
                 added = false;
                 foreach (var row in rows)
                 {
-                    if (existing.Contains(row.Id) || current.Contains(row.Id)) continue;
+                    if (current.Contains(row.Id)) continue;
                     if (!parents.Contains(row.Id) && !(haveBaseline &&
                         (parents.Contains(row.Parent) || string.Equals(row.Name, expected, StringComparison.OrdinalIgnoreCase)))) continue;
                     current.Add(row.Id);
@@ -80,7 +99,7 @@ namespace GridLauncher
                     added = true;
                 }
             } while (added);
-            if (root > 0 && rows.Count == 0) current.Add(root);
+            if (root > 0 && !haveSnapshot) current.Add(root);
             return current;
         }
 

@@ -1,4 +1,5 @@
 using System;
+using System.Reflection;
 using System.Threading;
 using System.Windows;
 
@@ -6,6 +7,10 @@ namespace GridLauncher
 {
     public partial class App : Application
     {
+        internal static string DisplayVersion { get; } = typeof(App).Assembly
+            .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0]
+            ?? typeof(App).Assembly.GetName().Version.ToString(3);
+
         Mutex _single;
 
         protected override void OnStartup(StartupEventArgs e)
