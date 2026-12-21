@@ -1,4 +1,4 @@
-name: Build exe
+name: Build portable app and installer
 
 on:
   push:
@@ -19,3 +19,11 @@ jobs:
         with:
           name: GridLauncher
           path: dist/GridLauncher.exe
+      - name: Build Windows installer
+        shell: pwsh
+        run: ./installer/Build.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: GridLauncher-Setup-x64
+          path: dist/GridLauncher-Setup-*-x64.exe
+          if-no-files-found: error

@@ -539,6 +539,8 @@ namespace GridLauncher
             loadingUi = true;
             RefreshShortcutFields();
             StartMinSw.IsChecked = cfg.Settings.StartMinimized;
+            // An installer can move the launcher or remove its startup entry.
+            cfg.Settings.Autostart = Autostart.IsEnabled(cfg.Settings.Autostart);
             AutoSw.IsChecked = cfg.Settings.Autostart;
             TraySw.IsChecked = cfg.Settings.TrayOnClose;
             RefreshAfterCombo();

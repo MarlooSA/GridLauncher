@@ -340,6 +340,17 @@ namespace GridLauncher
     {
         const string KeyPath = @"Software\Microsoft\Windows\CurrentVersion\Run";
         const string ValueName = "GridLauncher";
+        static string Command => "\"" + Environment.ProcessPath + "\" --startup";
+
+        public static bool IsEnabled(bool fallback)
+        {
+            try
+            {
+                using var key = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(KeyPath);
+                return string.Equals(key?.GetValue(ValueName) as string, Command, StringComparison.OrdinalIgnoreCase);
+            }
+            catch { return fallback; }
+        }
 
         public static bool Set(bool on)
         {
@@ -348,8 +359,9 @@ namespace GridLauncher
                 using (var k = Microsoft.Win32.Registry.CurrentUser.OpenSubKey(KeyPath, true))
                 {
                     if (k == null) return false;
-                    if (on) k.SetValue(ValueName, "\"" + Environment.ProcessPath + "\" --startup");
-                    else k.DeleteValue(ValueName, false);
+                    if (on) k.SetValue(ValueName, Command);
+                    else if (string.Equals(k.GetValue(ValueName) as string, Command, StringComparison.OrdinalIgnoreCase))
+                        k.DeleteValue(ValueName, false);
                 }
                 return true;
             }

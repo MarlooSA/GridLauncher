@@ -1,13 +1,16 @@
-Grid Launcher (C# / WPF) — ملف exe واحد جاهز، لا يحتاج تثبيت .NET على جهاز المستخدم.
+Grid Launcher (C# / WPF) — ويندوز 64 بت
 
-الطريقة 1 — على جهازك:
-  1) ثبّت .NET SDK 8  (https://dotnet.microsoft.com/download/dotnet/8.0)
-  2) شغّل build.bat
-  3) الناتج: dist\GridLauncher.exe
+البناء المحلي من المجلد الرئيسي للمشروع بعد تثبيت .NET SDK 8
 
-الطريقة 2 — بدون تثبيت أي شيء (GitHub):
-  1) أنشئ مستودعًا جديدًا وارفع محتويات هذا المجلد كما هو (مع مجلد .github)
-  2) تبويب Actions ← Build exe ← Run workflow
-  3) حمّل GridLauncher.exe من Artifacts بعد انتهاء البناء
+• النسخة المحمولة — شغّل src\build.bat
+• نسخة التثبيت — شغّل .\installer\Build.ps1 في PowerShell
+• تلقى الملفين داخل مجلد dist. تفاصيل بناء المثبّت موجودة في installer/README.md.
 
-الإعدادات تُحفظ في %LOCALAPPDATA%\GridLauncher\config.json.
+البناء عبر GitHub Actions
+
+1. افتح Actions ثم Build portable app and installer.
+2. اضغط Run workflow واختر الفرع المطلوب.
+3. بعد نجاح البناء، حمّل النسخة المناسبة من Artifacts.
+   GridLauncher للنسخة المحمولة وGridLauncher-Setup-x64 للمثبّت.
+
+البروفايلات والإعدادات تبقى محفوظة في %LOCALAPPDATA%\GridLauncher حتى بعد إزالة البرنامج.

@@ -3,13 +3,19 @@
   <h1>Grid Launcher</h1>
   <p><strong>رتّب برامج السباق لكل لعبة وشغّلها بضغطة وحدة على ويندوز.</strong><br>Set up your sim racing apps for each game and launch them in order with one click on Windows.</p>
   <p dir="ltr"><strong><a href="#english">English</a> &nbsp; · &nbsp; <a href="#العربية">العربية</a></strong></p>
-  <p><a href="https://github.com/MarlooSA/GridLauncher/releases/latest/download/GridLauncher.exe"><strong>⬇️ Download for Windows x64 · تحميل البرنامج</strong></a></p>
-  <p><a href="https://github.com/MarlooSA/GridLauncher/releases/tag/v2.0">What's new in v2.0 · جديد الإصدار</a> &nbsp; · &nbsp; <a href="https://discord.gg/3sim">Arab Sim Discord · ديسكورد عرب سيم</a></p>
+  <p><strong>Windows x64 · v2.0.1</strong></p>
+  <p><a href="https://github.com/MarlooSA/GridLauncher/releases/download/v2.0.1/GridLauncher-Setup-v2.0.1-x64.exe"><strong>⬇️ Installer · نسخة التثبيت</strong></a> &nbsp; · &nbsp; <a href="https://github.com/MarlooSA/GridLauncher/releases/latest/download/GridLauncher.exe"><strong>⚡ Portable · تشغيل بدون تثبيت</strong></a></p>
+  <p><a href="https://github.com/MarlooSA/GridLauncher/releases/tag/v2.0.1">What's new · وش الجديد؟</a> &nbsp; · &nbsp; <a href="https://discord.gg/3sim">Arab Sim Discord · ديسكورد عرب سيم</a></p>
 </div>
 
 ## English
 
-**Get started** — [Download GridLauncher.exe](https://github.com/MarlooSA/GridLauncher/releases/latest/download/GridLauncher.exe) and open it. The Windows x64 build includes .NET. If you're updating, quit the old launcher from the system tray first. Your profiles stay on this PC.
+### 📦 Choose your download
+
+- **[Windows installer](https://github.com/MarlooSA/GridLauncher/releases/download/v2.0.1/GridLauncher-Setup-v2.0.1-x64.exe)** — Choose English or Arabic, pick an empty folder and optionally add a desktop shortcut. Open Grid Launcher from the Start menu.
+- **[Portable app](https://github.com/MarlooSA/GridLauncher/releases/latest/download/GridLauncher.exe)** — Save `GridLauncher.exe` where you want to keep it and open it directly.
+
+Both include .NET. Before updating, right-click the tray icon and choose **Quit**. To remove an installed copy, use **Settings → Apps → Installed apps → Grid Launcher → Uninstall**. Your profiles and settings stay on this PC.
 
 ### 🏁 Launch your apps in order
 
@@ -37,7 +43,12 @@ In **Settings**, assign keys to **Previous profile**, **Next profile**, or a spe
 
 <div dir="rtl">
 
-**البداية سهلة** — [حمّل GridLauncher.exe](https://github.com/MarlooSA/GridLauncher/releases/latest/download/GridLauncher.exe) وافتحه على ويندوز 64 بت. ما تحتاج تثبّت ‎.NET‎. إذا بتحدّث من نسخة قديمة، اقفلها من الأيقونة جنب الساعة أول. بروفايلاتك تبقى محفوظة على جهازك.
+### 📦 اختر النسخة اللي تناسبك
+
+- **[نسخة التثبيت](https://github.com/MarlooSA/GridLauncher/releases/download/v2.0.1/GridLauncher-Setup-v2.0.1-x64.exe)** — اختر عربي أو إنجليزي، وحدّد مجلد فاضي للتثبيت. تقدر تضيف اختصار لسطح المكتب أو تفتح البرنامج من قائمة ابدأ.
+- **[النسخة المحمولة](https://github.com/MarlooSA/GridLauncher/releases/latest/download/GridLauncher.exe)** — احفظ ملف `GridLauncher.exe` بالمكان اللي تبيه وشغّله مباشرة.
+
+النسختين تشتغل على ويندوز 64 بت بدون ما تثبّت ‎.NET‎. قبل التحديث، اضغط بزر الفأرة اليمين على الأيقونة جنب الساعة واختر **خروج**. ولو تبي تحذف النسخة المثبّتة، افتح **إعدادات ويندوز ← التطبيقات ← التطبيقات المثبّتة** واختر **إلغاء تثبيت** لبرنامج Grid Launcher. بروفايلاتك وإعداداتك تبقى محفوظة على جهازك.
 
 ### 🏁 شغّل برامجك بالترتيب اللي تبيه
 
